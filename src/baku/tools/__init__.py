@@ -50,5 +50,5 @@ def tool(description: str, properties: dict | None = None, required: list[str] |
 
 
 def load_all() -> dict[str, Tool]:
-    from . import diagnostics, files, finance, reminders  # noqa: F401  (registers tools)
+    from . import controls, diagnostics, files, finance, reminders  # noqa: F401  (registers tools)
     return REGISTRY

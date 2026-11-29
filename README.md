@@ -39,6 +39,9 @@ GPU tier, and background reminder notifications.
    baku app
    ```
 
+To preview the control centre on a machine that is not Windows, set `BAKU_DEMO=1`; the
+switches are then simulated.
+
 The app runs in your browser by default. For a standalone window, install the extra with
 `pip install -e ".[app]"`.
 
@@ -73,6 +76,9 @@ Override with environment variables:
 - Baku never deletes personal files. Organizing only moves them, never overwrites, and the
   last run can be undone. The one thing it can delete, with approval, is old temporary files.
 - Baku can close a program with approval, but refuses to close ones Windows needs.
+- Switches and power settings (Wi-Fi, Bluetooth, camera, microphone, brightness, power mode,
+  processor limit) change at once when the user presses them in the app, and need approval
+  when Baku proposes them in chat.
 - Organizing is two steps: a plan that touches nothing, then an apply the user must approve.
 - Shortcuts (`.lnk`) and system files are left where they are.
 - Anything that changes the machine asks for a yes first.

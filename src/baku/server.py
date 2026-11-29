@@ -4,6 +4,8 @@ from __future__ import annotations
 import json
 import secrets
 import threading
+import time
+from collections import deque
 import urllib.request
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -13,7 +15,9 @@ from . import __version__
 from .agent import Agent
 from .config import gpu_vram_mb, pick_tier, ram_gb
 from .llm import LLMError, OllamaClient
-from .tools import Tool, diagnostics, files
+import psutil
+
+from .tools import Tool, controls, diagnostics, files
 
 WEB = Path(__file__).parent / "web"
 CONFIRM_TIMEOUT = 300  # seconds to wait for the owner before treating it as a no
@@ -31,6 +35,18 @@ def explain(tool: Tool, args: dict) -> str:
         if tool.name == "clean_temp_files":
             days = args.get("older_than_days", 7)
             return f"Permanently delete temporary files not used in the last {days} days."
+        if tool.name == "set_switch":
+            label = {"wifi": "Wi-Fi", "bluetooth": "Bluetooth", "camera": "camera access",
+                     "microphone": "microphone access"}.get(args.get("name"), args.get("name"))
+            return f"Turn {label} {'on' if controls._as_bool(args.get('on')) else 'off'}."
+        if tool.name == "set_brightness":
+            return f"Set screen brightness to {args.get('percent')}%."
+        if tool.name == "set_power_mode":
+            label = {"efficiency": "Quiet", "balanced": "Balanced", "performance": "Performance"}
+            return f"Switch the power mode to {label.get(args.get('mode'), args.get('mode'))}."
+        if tool.name == "set_cpu_power_limit":
+            return (f"Limit the processor to {args.get('percent')}% of its power. "
+                    "The PC runs cooler and quieter, but slower.")
         if tool.name == "start_defender_quick_scan":
             return "Run a Microsoft Defender quick scan. It takes a few minutes."
     except Exception:
@@ -124,6 +140,58 @@ class Session:
         return info
 
 
+class LiveSampler(threading.Thread):
+    """Samples the fast-changing readings every couple of seconds for the dashboard."""
+
+    INTERVAL = 2.0
+
+    def __init__(self):
+        super().__init__(daemon=True)
+        self.lock = threading.Lock()
+        self.history = {"cpu": deque(maxlen=60), "ram": deque(maxlen=60)}
+        self.latest: dict = {}
+        self.stop = threading.Event()
+
+    def sample(self, last_net, elapsed: float):
+        mem = psutil.virtual_memory()
+        net = psutil.net_io_counters()
+        try:
+            gpus = diagnostics.gpu_status().get("gpus") or []
+        except Exception:
+            gpus = []
+        try:
+            battery = diagnostics.battery_status()
+        except Exception:
+            battery = {"has_battery": False}
+        data = {
+            "cpu": psutil.cpu_percent(interval=None), "ram": mem.percent,
+            "ram_total_gb": round(mem.total / 1024**3, 1), "gpu": gpus[0] if gpus else None,
+            "battery": battery,
+            "net": {"down_kbps": round((net.bytes_recv - last_net.bytes_recv) * 8 / 1000 / elapsed),
+                    "up_kbps": round((net.bytes_sent - last_net.bytes_sent) * 8 / 1000 / elapsed)},
+        }
+        with self.lock:
+            self.history["cpu"].append(data["cpu"])
+            self.history["ram"].append(data["ram"])
+            self.latest = data
+        return net
+
+    def run(self):
+        psutil.cpu_percent(interval=None)
+        net, then = psutil.net_io_counters(), time.monotonic()
+        while not self.stop.wait(self.INTERVAL):
+            now = time.monotonic()
+            try:
+                net = self.sample(net, max(now - then, 0.1))
+            except Exception:
+                pass
+            then = now
+
+    def snapshot(self) -> dict:
+        with self.lock:
+            return {**self.latest, "history": {k: list(v) for k, v in self.history.items()}}
+
+
 def health_snapshot() -> dict:
     """Health data for the side panel. Uses the tools directly, so it works without a model."""
     out = {}
@@ -137,7 +205,7 @@ def health_snapshot() -> dict:
     return out
 
 
-def make_handler(session: Session, token: str):
+def make_handler(session: Session, token: str, sampler: LiveSampler):
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *args):  # stay quiet in the console
             pass
@@ -177,6 +245,10 @@ def make_handler(session: Session, token: str):
                 return self._json(session.status())
             if path == "/api/health":
                 return self._json(health_snapshot())
+            if path == "/api/live":
+                return self._json(sampler.snapshot())
+            if path == "/api/controls":
+                return self._json(controls.get_state())
             if path == "/api/state":
                 since = query.removeprefix("since=")
                 return self._json(session.state(int(since) if since.isdigit() else 0))
@@ -199,6 +271,12 @@ def make_handler(session: Session, token: str):
             if self.path == "/api/confirm":
                 ok = session.decide(str(body.get("id", "")), body.get("allow") is True)
                 return self._json({"ok": ok}, 200 if ok else 409)
+            if self.path == "/api/control":
+                # The owner pressed the switch themselves, so no extra permission prompt.
+                try:
+                    return self._json(controls.apply(str(body.get("name", "")), body.get("value")))
+                except Exception as e:
+                    return self._json({"error": str(e)}, 400)
             if self.path == "/api/reset":
                 ok = session.reset()
                 return self._json({"ok": ok}, 200 if ok else 409)
@@ -210,11 +288,14 @@ def make_handler(session: Session, token: str):
 def start_server(port: int = 0, session: Session | None = None):
     """Start serving on this machine only. Returns (server, url, token)."""
     token = secrets.token_urlsafe(24)
-    handler = make_handler(session or Session(), token)
+    sampler = LiveSampler()
+    sampler.start()
+    handler = make_handler(session or Session(), token, sampler)
     try:
         server = ThreadingHTTPServer(("127.0.0.1", port), handler)
     except OSError:  # port taken, e.g. Baku is already open: let the system pick one
         server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    server.sampler = sampler
     threading.Thread(target=server.serve_forever, daemon=True).start()
     return server, f"http://127.0.0.1:{server.server_address[1]}/", token
 

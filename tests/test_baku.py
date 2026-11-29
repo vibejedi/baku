@@ -188,7 +188,8 @@ def test_agent_survives_bad_tool_calls():
 def test_every_state_changing_tool_requires_confirmation():
     needs = {n for n, t in load_all().items() if t.confirm}
     assert needs == {"apply_organize_plan", "undo_last_organize", "start_defender_quick_scan",
-                     "end_process", "clean_temp_files"}
+                     "end_process", "clean_temp_files", "set_switch", "set_brightness",
+                     "set_power_mode", "set_cpu_power_limit"}
 
 
 def test_end_process_closes_only_the_named_program():
@@ -349,3 +350,97 @@ def test_app_health_snapshot_and_smoke():
     snap = server.health_snapshot()
     assert "error" not in snap["health"] and isinstance(snap["recommendations"], list)
     assert server.smoke_test() == 0
+
+
+# --- controls ---------------------------------------------------------------
+
+import sys
+
+from baku.tools import controls
+
+
+@pytest.fixture
+def demo_controls(monkeypatch):
+    monkeypatch.setattr(controls, "_backend", controls.DemoControls())
+
+
+def test_controls_apply_validates_and_clamps(demo_controls):
+    assert controls.apply("wifi", False)["wifi"] == {"available": True, "on": False}
+    assert controls.apply("bluetooth", "true")["bluetooth"]["on"] is True
+    assert controls.apply("brightness", 0)["brightness"]["percent"] == 5
+    assert controls.apply("cpu_limit", 10)["cpu_limit"]["percent"] == 30
+    assert controls.apply("power_mode", "efficiency")["power_mode"]["mode"] == "efficiency"
+    with pytest.raises(ValueError):
+        controls.apply("power_mode", "turbo")
+    with pytest.raises(ValueError):
+        controls.apply("fans", 100)
+
+
+def test_control_tools_report_the_changed_setting(demo_controls):
+    assert controls.set_switch("camera", False) == {"available": True, "on": False}
+    assert controls.set_cpu_power_limit(80) == {"available": True, "percent": 80}
+    assert set(controls.device_controls()) == {
+        "wifi", "bluetooth", "camera", "microphone", "brightness", "power_mode", "cpu_limit"}
+    with pytest.raises(ValueError):
+        controls.set_switch("fans", True)
+
+
+def test_guid_round_trip():
+    for text in controls.POWER_MODES.values():
+        assert str(controls._GUID.parse(text)) == text
+
+
+def test_app_controls_and_live_readings(app, demo_controls):
+    c = app([])
+    assert c.call("api/controls")[1]["wifi"]["on"] is True
+    code, state = c.call("api/control", {"name": "wifi", "value": False})
+    assert code == 200 and state["wifi"]["on"] is False
+    assert c.call("api/control", {"name": "power_mode", "value": "turbo"})[0] == 400
+    assert c.call("api/control", {"name": "wifi", "value": True}, token="wrong")[0] == 403
+    c.http.sampler.sample(__import__("psutil").net_io_counters(), 2.0)
+    live = c.call("api/live")[1]
+    assert 0 <= live["cpu"] <= 100 and live["history"]["ram"] and "down_kbps" in live["net"]
+
+
+def test_agent_switch_changes_need_permission(demo_controls):
+    flip = {"role": "assistant", "content": "",
+            "tool_calls": [{"function": {"name": "set_switch", "arguments": {"name": "wifi", "on": False}}}]}
+    llm = FakeLLM([flip, {"role": "assistant", "content": "left on"}])
+    Agent(llm, confirm=lambda t, a: False).ask("turn off wifi")
+    assert controls.get_state()["wifi"]["on"] is True
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="real Windows settings")
+def test_windows_controls_read_without_crashing():
+    state = controls.WindowsControls().state()
+    assert set(state) == {"wifi", "bluetooth", "camera", "microphone", "brightness",
+                          "power_mode", "cpu_limit"}
+    for name, value in state.items():
+        assert value["available"] or value["note"], name
+    print("windows control state:", state)
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="real Windows settings")
+def test_windows_camera_privacy_switch_round_trip():
+    win = controls.WindowsControls()
+    before = win._privacy("camera")["on"]
+    try:
+        win.set("camera", False)
+        assert win._privacy("camera")["on"] is False
+        win.set("camera", True)
+        assert win._privacy("camera")["on"] is True
+    finally:
+        win.set("camera", before)
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="real Windows settings")
+def test_windows_cpu_limit_round_trip():
+    win = controls.WindowsControls()
+    before = win._cpu_limit()
+    if not before["available"]:
+        pytest.skip(before["note"])
+    try:
+        win.set("cpu_limit", 85)
+        assert win._cpu_limit()["percent"] == 85
+    finally:
+        win.set("cpu_limit", before["percent"])
