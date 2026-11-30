@@ -455,3 +455,53 @@ def test_app_serves_the_mascot_loop_with_byte_ranges(app):
     with urllib.request.urlopen(req, timeout=10) as r:
         assert r.status == 206 and len(r.read()) == 10
         assert r.headers["Content-Range"].startswith("bytes 10-19/")
+
+
+# --- node and machine id ----------------------------------------------------
+
+from baku import node
+
+
+def test_node_starts_unlinked_and_never_guesses():
+    st = node.status()
+    assert st["linked"] is False and st["machine_id"] is None
+    assert st["bonded"] is None and st["rewards"]["available"] is False
+
+
+def test_node_link_and_unlink():
+    st = node.link(" NAGA-0042 ", "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU")
+    assert st["linked"] and st["machine_id"] == "NAGA-0042" and st["wallet"].startswith("7xKX")
+    assert node.status()["machine_id"] == "NAGA-0042"
+    assert node.unlink()["linked"] is False
+
+
+@pytest.mark.parametrize("secret", [
+    "abandon ability able about above absent absorb abstract absurd abuse access accident",
+    "0x" + "ab" * 32,
+    "f" * 64,
+])
+def test_node_refuses_secrets(secret):
+    with pytest.raises(node.SecretRefused):
+        node.link(secret)
+    with pytest.raises(node.SecretRefused):
+        node.link("NAGA-1", secret)
+    assert not node.status()["linked"]
+
+
+def test_node_rejects_malformed_input():
+    with pytest.raises(ValueError):
+        node.link("")
+    with pytest.raises(ValueError):
+        node.link("id with spaces")
+    with pytest.raises(ValueError):
+        node.link("NAGA-1", "not a wallet!")
+
+
+def test_app_node_endpoints(app):
+    c = app([])
+    assert c.call("api/node")[1]["linked"] is False
+    code, st = c.call("api/node/link", {"machine_id": "NAGA-7"})
+    assert code == 200 and st["machine_id"] == "NAGA-7"
+    assert c.call("api/node/link", {"machine_id": "f" * 64})[0] == 400
+    assert c.call("api/node/link", {"machine_id": "NAGA-8"}, token="wrong")[0] == 403
+    assert c.call("api/node/unlink", {})[1]["linked"] is False

@@ -270,6 +270,36 @@
   .btn.sm { padding: 4px 11px; font-size: 12px; margin-top: 8px; }
   .btn:disabled { opacity: .5; }
 
+  /* node and rewards */
+  .pill.mid { cursor: pointer; transition: .2s; } .pill.mid:hover { border-color: var(--accent); color: var(--text); }
+  .pill.mid.on { color: var(--text); border-color: var(--accent); } .pill.mid.on svg.i { color: var(--accent); }
+  .idcard { background: linear-gradient(140deg, var(--accent-soft), transparent 55%), var(--card); }
+  .big-id { font: 600 30px/1.2 var(--display); letter-spacing: .04em; margin: 2px 0 10px; overflow-wrap: anywhere; }
+  .muted-id { color: var(--dim); }
+  .link-form { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; align-items: end; margin-top: 14px; }
+  .link-form label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .link-form .opt { color: var(--dim); }
+  .link-form input { padding: 10px 12px; border-radius: 10px; background: var(--inset); border: 1px solid var(--line-strong); font-size: 14px; color: var(--text); }
+  .link-form input:focus { outline: none; border-color: var(--accent); }
+  .link-form .btn { padding: 10px 16px; }
+  .warn-note { border-color: var(--warn); border-style: solid; background: var(--warn-soft); }
+  .warn-note svg.i { color: var(--warn); }
+  .pending-b { color: var(--muted) !important; font-weight: 500 !important; }
+  .node-state { display: flex; align-items: center; gap: 14px; padding: 4px 0 12px; }
+  .node-state b { font: 600 17px var(--display); }
+  .orb-state { width: 14px; height: 14px; border-radius: 50%; background: var(--dim); box-shadow: 0 0 0 5px var(--track); flex: none; }
+  .steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  .step { display: flex; flex-direction: column; gap: 4px; padding: 14px; border-radius: 14px; background: var(--inset); border: 1px solid var(--line); }
+  .step .n { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: var(--accent-ink);
+             font: 600 14px var(--display); margin-bottom: 6px; }
+  .step span:last-child { color: var(--muted); font-size: 12px; }
+  .big-num { font: 600 34px/1.1 var(--display); color: var(--dim); }
+  .empty-state { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 26px 10px; }
+  .empty-state .badge { margin-bottom: 4px; }
+  .empty-state b { font: 600 16px var(--display); }
+  .s12 { grid-column: span 12; }
+  @media (max-width: 1000px) { .link-form { grid-template-columns: 1fr; } .steps { grid-template-columns: 1fr 1fr; } }
+
   /* ---------- Baku drawer ---------- */
   #scrim { position: fixed; inset: 0; z-index: 4; background: var(--scrim); opacity: 0; pointer-events: none; transition: opacity .35s; }
   #drawer { position: fixed; top: 0; right: 0; bottom: 0; z-index: 5; width: min(var(--drawer), 100vw); display: flex; flex-direction: column;
@@ -362,6 +392,8 @@
   <button class="nav" data-page="performance"><span class="ico"><svg class="i" viewBox="0 0 24 24"><path d="M4 18a8 8 0 1 1 16 0M12 18l4-6M8 7.5l.6 1M4.6 12l1 .3M19.4 12l-1 .3M16 7.5l-.6 1"/></svg></span>Performance</button>
   <button class="nav" data-page="controls"><span class="ico"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="6"/><circle cx="15" cy="12" r="3"/></svg></span>Controls</button>
   <button class="nav" data-page="health"><span class="ico"><svg class="i" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/><path d="M8 12h2l1-2 2 4 1-2h2"/></svg></span>Health</button>
+  <button class="nav" data-page="node"><span class="ico"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l7.5 4.3v9.4L12 21l-7.5-4.3V7.3z"/><circle cx="12" cy="12" r="2.5"/><path d="M12 3v6.5M12 14.5V21M4.5 7.3l5.3 3.4M14.2 13.3l5.3 3.4M19.5 7.3l-5.3 3.4M9.8 13.3l-5.3 3.4"/></svg></span>Node</button>
+  <button class="nav" data-page="rewards"><span class="ico"><svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="9" width="17" height="11" rx="1.5"/><path d="M2.5 9h19v-2.5h-19zM12 6.5V20M12 6.5C10.5 3 6.5 3.5 7.5 5.5c.6 1.1 2.8 1 4.5 1zM12 6.5c1.5-3.5 5.5-3 4.5-1-.6 1.1-2.8 1-4.5 1z"/></svg></span>Rewards</button>
   <div class="spacer"></div>
   <button class="nav" id="nav-baku"><span class="ico"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01"/></svg></span>Baku<i class="dot hidden" id="nav-dot"></i></button>
 </nav>
@@ -371,6 +403,7 @@
     <div><h1 id="device">This PC</h1><div class="sub" id="where">Baku Control Center</div></div>
     <div class="right">
       <span class="pill" id="p-batt"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="7" width="16" height="10" rx="2"/><path d="M21 10.5v3"/></svg><span id="p-batt-v">–</span></span>
+      <button class="pill mid" id="p-mid" data-go="node" title="This machine's Naga Machine ID"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l7.5 4.3v9.4L12 21l-7.5-4.3V7.3z"/><circle cx="12" cy="12" r="2.5"/></svg><span id="p-mid-v">Machine ID: not linked</span></button>
       <span class="pill" id="p-model"><i class="d"></i><span id="p-model-v">Model</span></span>
       <button class="icon-btn" id="theme" title="Switch between light and dark" aria-label="Switch between light and dark">
         <svg class="i moon" viewBox="0 0 24 24"><path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z"/></svg>
@@ -490,6 +523,66 @@
       <div class="card s6 rise" style="--i:3"><div class="label">Heaviest programs</div><div id="procs"><div class="muted">Checking…</div></div></div>
     </div>
   </section>
+  <!-- ===================== NODE ===================== -->
+  <section class="page hidden" id="page-node">
+    <div class="grid" style="margin-top:8px; align-items:start">
+      <div class="card s7 rise idcard" id="idcard">
+        <div class="label">Machine ID</div>
+        <div id="id-empty">
+          <div class="big-id muted-id">Not linked yet</div>
+          <p class="muted">This machine gets its Machine ID from the $NAGA tokens bonded to it on machinefun. Enter it here to link this PC.</p>
+          <form id="link-form" class="link-form" autocomplete="off">
+            <label>Machine ID<input id="in-mid" placeholder="As shown on machinefun" spellcheck="false" required></label>
+            <label>Public wallet <span class="opt">(optional)</span><input id="in-wallet" placeholder="The address you bonded from" spellcheck="false"></label>
+            <button class="btn go">Link this machine</button>
+          </form>
+          <div class="note warn-note"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg>
+            <span>Baku will never ask for your private key or recovery phrase, and will refuse them if pasted. Only the Machine ID and public address are needed.</span></div>
+        </div>
+        <div id="id-linked" class="hidden">
+          <div class="big-id" id="id-value">–</div>
+          <div class="stat"><span>Wallet</span><b id="id-wallet">–</b></div>
+          <div class="stat"><span>Bonding</span><b class="pending-b">Not checked yet</b></div>
+          <div class="stat"><span>Linked on</span><b id="id-when">–</b></div>
+          <button class="btn sm" id="unlink">Unlink this machine</button>
+        </div>
+      </div>
+      <div class="card s5 rise" style="--i:1">
+        <div class="label">Node status</div>
+        <div class="node-state"><span class="orb-state"></span><div><b>Not running</b><div class="muted" id="node-note">Node status will appear here once the Naga network is connected.</div></div></div>
+        <div class="stat"><span>Uptime</span><b>–</b></div>
+        <div class="stat"><span>Network</span><b>–</b></div>
+        <div class="stat"><span>Last check-in</span><b>–</b></div>
+      </div>
+      <div class="card s12 rise" style="--i:2">
+        <div class="label">How it works</div>
+        <div class="steps">
+          <div class="step"><span class="n">1</span><b>Bond $NAGA</b><span>Bond tokens to this machine on machinefun.</span></div>
+          <div class="step"><span class="n">2</span><b>Get a Machine ID</b><span>Bonding gives this machine its own ID.</span></div>
+          <div class="step"><span class="n">3</span><b>Link it here</b><span>Enter the ID so Baku knows which machine this is.</span></div>
+          <div class="step"><span class="n">4</span><b>Earn rewards</b><span>Rewards show up on the Rewards page.</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== REWARDS ===================== -->
+  <section class="page hidden" id="page-rewards">
+    <div class="grid" style="margin-top:8px; align-items:start">
+      <div class="card s4 rise"><div class="label">Total earned</div><div class="big-num">–</div><div class="muted">$NAGA</div></div>
+      <div class="card s4 rise" style="--i:1"><div class="label">This month</div><div class="big-num">–</div><div class="muted">$NAGA</div></div>
+      <div class="card s4 rise" style="--i:2"><div class="label">Bonded</div><div class="big-num">–</div><div class="muted">$NAGA</div></div>
+      <div class="card s12 rise" style="--i:3">
+        <div class="label">Reward history</div>
+        <div class="empty-state">
+          <span class="badge"><svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="9" width="17" height="11" rx="1.5"/><path d="M2.5 9h19v-2.5h-19zM12 6.5V20"/></svg></span>
+          <b id="rw-title">No rewards yet</b>
+          <span class="muted" id="rw-note">Rewards will appear here once this machine is linked and bonded.</span>
+          <button class="btn go" id="rw-link" data-go="node">Link this machine</button>
+        </div>
+      </div>
+    </div>
+  </section>
 </main>
 
 <div id="scrim"></div>
@@ -551,7 +644,7 @@ const gb = mb => mb >= 1024 ? (mb / 1024).toFixed(1) + " GB" : Math.round(mb) + 
 if (!calm) $$("video.face").forEach(v => v.play().catch(() => {}));
 
 // ---- pages ----------------------------------------------------------------------
-const PAGES = ["home", "performance", "controls", "health"];
+const PAGES = ["home", "performance", "controls", "health", "node", "rewards"];
 function go(page) {
   if (!PAGES.includes(page)) page = "home";
   for (const p of PAGES) $("page-" + p).classList.toggle("hidden", p !== page);
@@ -837,6 +930,37 @@ async function loadHealth() {
 }
 $("refresh").onclick = loadHealth;
 
+// ---- node, machine id and rewards ---------------------------------------------------
+function showNode(n) {
+  $("id-empty").classList.toggle("hidden", n.linked);
+  $("id-linked").classList.toggle("hidden", !n.linked);
+  $("p-mid").classList.toggle("on", n.linked);
+  $("p-mid-v").textContent = n.linked ? "Machine ID " + n.machine_id : "Machine ID: not linked";
+  if (n.linked) {
+    $("id-value").textContent = n.machine_id;
+    $("id-wallet").textContent = n.wallet ? n.wallet.slice(0, 6) + "…" + n.wallet.slice(-4) : "Not added";
+    $("id-wallet").title = n.wallet || "";
+    $("id-when").textContent = n.linked_at || "–";
+  }
+  $("node-note").textContent = n.node.note;
+  $("rw-title").textContent = n.linked ? "No rewards to show yet" : "No rewards yet";
+  $("rw-note").textContent = n.rewards.note;
+  $("rw-link").classList.toggle("hidden", n.linked);
+}
+async function loadNode() { try { showNode(await api("/api/node")); } catch (e) {} }
+$("link-form").addEventListener("submit", async e => {
+  e.preventDefault();
+  try {
+    showNode(await api("/api/node/link", {machine_id: $("in-mid").value, wallet: $("in-wallet").value}));
+    $("in-mid").value = $("in-wallet").value = "";
+    $("toast").classList.remove("show");
+  } catch (err) { toast(err.message); $("in-wallet").value = ""; }
+});
+$("unlink").onclick = async () => {
+  if (!confirm("Unlink this machine from its Machine ID? You can link it again any time.")) return;
+  try { showNode(await api("/api/node/unlink", {})); } catch (e) { toast(e.message); }
+};
+
 // ---- chat -------------------------------------------------------------------------------
 let seen = 0, busy = false, pendingId = null, polling = false, ready = false;
 const TOOL_NOTES = {
@@ -931,7 +1055,7 @@ async function loadStatus() {
 }
 
 go(location.hash.slice(1) || "home"); greet();
-loadStatus(); loadControls(); loadLive(); loadHealth(); poll();
+loadStatus(); loadControls(); loadLive(); loadHealth(); loadNode(); poll();
 setInterval(loadLive, 2000);
 setInterval(loadControls, 20000);
 setInterval(loadHealth, 60000);

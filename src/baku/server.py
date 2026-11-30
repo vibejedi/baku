@@ -12,7 +12,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from . import __version__
+from . import __version__, node
 from .agent import Agent
 from .config import device_name, gpu_vram_mb, pick_tier, ram_gb
 from .llm import LLMError, OllamaClient
@@ -280,6 +280,8 @@ def make_handler(session: Session, token: str, sampler: LiveSampler):
                 return self._json(health_snapshot())
             if path == "/api/live":
                 return self._json(sampler.snapshot())
+            if path == "/api/node":
+                return self._json(node.status())
             if path == "/api/controls":
                 return self._json(controls.get_state())
             if path == "/api/state":
@@ -310,6 +312,13 @@ def make_handler(session: Session, token: str, sampler: LiveSampler):
                     return self._json(controls.apply(str(body.get("name", "")), body.get("value")))
                 except Exception as e:
                     return self._json({"error": str(e)}, 400)
+            if self.path == "/api/node/link":
+                try:
+                    return self._json(node.link(body.get("machine_id", ""), body.get("wallet", "")))
+                except ValueError as e:
+                    return self._json({"error": str(e)}, 400)
+            if self.path == "/api/node/unlink":
+                return self._json(node.unlink())
             if self.path == "/api/reset":
                 ok = session.reset()
                 return self._json({"ok": ok}, 200 if ok else 409)
