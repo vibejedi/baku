@@ -14,7 +14,7 @@ from pathlib import Path
 
 from . import __version__
 from .agent import Agent
-from .config import gpu_vram_mb, pick_tier, ram_gb
+from .config import device_name, gpu_vram_mb, pick_tier, ram_gb
 from .llm import LLMError, OllamaClient
 import psutil
 
@@ -130,6 +130,7 @@ class Session:
 
     def status(self) -> dict:
         info = {"version": __version__, "tier": self.tier.name, "model": self.tier.model,
+                "device": device_name(),
                 "ram_gb": ram_gb(), "gpu_vram_mb": gpu_vram_mb(),
                 "ollama_running": False, "model_installed": False}
         try:
@@ -165,8 +166,14 @@ class LiveSampler(threading.Thread):
             battery = diagnostics.battery_status()
         except Exception:
             battery = {"has_battery": False}
+        try:
+            freq = psutil.cpu_freq()
+            cpu_ghz = round(freq.current / 1000, 2) if freq and freq.current else None
+        except Exception:
+            cpu_ghz = None
         data = {
-            "cpu": psutil.cpu_percent(interval=None), "ram": mem.percent,
+            "cpu": psutil.cpu_percent(interval=None), "ram": mem.percent, "cpu_ghz": cpu_ghz,
+            "ram_used_gb": round((mem.total - mem.available) / 1024**3, 1),
             "ram_total_gb": round(mem.total / 1024**3, 1), "gpu": gpus[0] if gpus else None,
             "battery": battery,
             "net": {"down_kbps": round((net.bytes_recv - last_net.bytes_recv) * 8 / 1000 / elapsed),

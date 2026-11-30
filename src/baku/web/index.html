@@ -6,181 +6,191 @@
 <title>Baku Control Center</title>
 <style>
   :root {
-    --abyss: #03090c; --deep: #071318; --panel: rgba(13, 32, 39, .72); --panel-solid: #0c1f26;
-    --line: rgba(86, 196, 201, .16); --line-strong: rgba(86, 196, 201, .38);
-    --text: #e6f6f7; --muted: #86a9af; --dim: #557a80;
-    --teal: #2fe0d6; --mint: #a4f3d6; --warn: #ffc65c; --bad: #ff7b7b;
+    --abyss: #03080b; --deep: #06121a; --card: #0b1b22; --card-2: #0f242c; --raise: #132e37;
+    --line: rgba(98, 205, 210, .14); --line-strong: rgba(98, 205, 210, .34);
+    --text: #e8f6f7; --muted: #8aaab0; --dim: #59797f;
+    --teal: #2fe0d6; --teal-2: #1fb6ad; --mint: #a4f3d6; --warn: #ffc65c; --bad: #ff7b7b;
     --display: "Bahnschrift", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
-    --ease: cubic-bezier(.22, 1, .36, 1);
+    --ease: cubic-bezier(.22, 1, .36, 1); --spring: cubic-bezier(.34, 1.45, .64, 1);
+    --rail: 88px; --drawer: 410px;
   }
   * { box-sizing: border-box; }
   html, body { height: 100%; margin: 0; }
   body { color: var(--text); font: 14px/1.5 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
-         background: radial-gradient(120% 90% at 18% 0%, #0d2d35 0%, var(--deep) 45%, var(--abyss) 100%) fixed;
-         display: grid; grid-template-columns: 372px minmax(0, 1fr); overflow: hidden; }
-  #sea { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+         background: radial-gradient(110% 80% at 30% -10%, #0e2c35 0%, var(--deep) 42%, var(--abyss) 100%) fixed;
+         display: grid; grid-template-columns: var(--rail) minmax(0, 1fr); overflow: hidden; }
   button, input, textarea { font: inherit; color: inherit; }
-  button { cursor: pointer; }
+  button { cursor: pointer; background: none; border: 0; padding: 0; }
   button:disabled { cursor: default; }
-  :focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
-  .label { font-family: var(--display); font-size: 11px; letter-spacing: .16em; text-transform: uppercase;
-           color: var(--muted); }
+  :focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; border-radius: 6px; }
+  svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .label { font-family: var(--display); font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+  .muted { color: var(--muted); font-size: 13px; }
+  .hidden { display: none !important; }
+  #sea { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
 
-  /* ---------- Baku column ---------- */
-  #baku { position: relative; z-index: 1; display: flex; flex-direction: column; height: 100vh; min-height: 0;
-          border-right: 1px solid var(--line); background: linear-gradient(180deg, rgba(8, 24, 30, .9), rgba(4, 12, 16, .94)); }
-  .hero { display: flex; align-items: center; gap: 16px; padding: 20px 20px 16px; }
-  .orb { position: relative; width: 92px; height: 92px; flex: none; }
-  .orb video { position: absolute; inset: 7px; width: 78px; height: 78px; border-radius: 50%;
-               object-fit: cover; background: #061014; }
-  .orb .ring { position: absolute; inset: 0; border-radius: 50%;
-               background: conic-gradient(from 0deg, transparent 0 55%, var(--teal) 78%, var(--mint) 92%, transparent 100%);
-               -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px));
-               mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px));
-               animation: spin 9s linear infinite; }
-  .orb .ping { position: absolute; inset: 4px; border-radius: 50%; border: 1px solid var(--teal); opacity: 0; }
-  body.thinking .orb .ring { animation-duration: 1.6s; }
-  body.thinking .orb .ping { animation: ping 1.8s var(--ease) infinite; }
-  body.thinking .orb .ping:nth-child(3) { animation-delay: .9s; }
-  body.asking .orb .ring { background: conic-gradient(from 0deg, transparent 0 40%, var(--warn) 85%, transparent 100%); animation-duration: 3s; }
-  .hero h1 { margin: 0; font: 600 26px/1 var(--display); letter-spacing: .22em; }
-  .hero .mood { color: var(--muted); margin-top: 6px; font-size: 13px; white-space: nowrap; display: flex; align-items: center; gap: 7px; }
-  .hero .mood i { width: 7px; height: 7px; border-radius: 50%; background: var(--dim); }
-  body.ready .hero .mood i { background: var(--teal); box-shadow: 0 0 10px var(--teal); }
-  body.thinking .hero .mood i { animation: blink 1s ease-in-out infinite; }
-  body.asking .hero .mood i { background: var(--warn); box-shadow: 0 0 10px var(--warn); }
-  .hero > div:nth-child(2) { min-width: 0; flex: 1; }
-  .hero .ghost { position: absolute; top: 14px; right: 14px; white-space: nowrap; }
-  .ghost { background: none; border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px;
-           color: var(--muted); font-size: 12px; transition: .2s; }
-  .ghost:hover:not(:disabled) { border-color: var(--teal); color: var(--text); }
+  /* ---------- navigation rail ---------- */
+  nav { position: relative; z-index: 3; display: flex; flex-direction: column; align-items: stretch; gap: 4px;
+        padding: 16px 0; background: rgba(3, 9, 12, .82); border-right: 1px solid var(--line); }
+  .brand { display: grid; place-items: center; margin-bottom: 18px; }
+  .brand img { width: 50px; height: 50px; border-radius: 50%; border: 2px solid var(--teal);
+               box-shadow: 0 0 18px rgba(47, 224, 214, .35); }
+  .nav { position: relative; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 11px 4px;
+         color: var(--dim); font-size: 12px; transition: color .25s; }
+  .nav:hover { color: var(--text); }
+  .nav[aria-current=page] { color: var(--text); }
+  .nav::before { content: ""; position: absolute; left: 0; top: 14px; bottom: 14px; width: 3px; border-radius: 0 3px 3px 0;
+                 background: var(--teal); box-shadow: 0 0 12px var(--teal); transform: scaleY(0); transition: transform .35s var(--spring); }
+  .nav[aria-current=page]::before { transform: scaleY(1); }
+  .nav .ico { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; transition: .3s var(--ease); }
+  .nav[aria-current=page] .ico { background: linear-gradient(150deg, rgba(47, 224, 214, .22), rgba(47, 224, 214, .05));
+                                 color: var(--teal); box-shadow: 0 0 0 1px rgba(47, 224, 214, .35) inset; }
+  .nav .dot { position: absolute; top: 12px; right: 24px; width: 9px; height: 9px; border-radius: 50%; background: var(--warn);
+              box-shadow: 0 0 10px var(--warn); }
+  nav .spacer { flex: 1; }
 
-  #banner { display: none; margin: 0 16px 10px; padding: 11px 13px; border-radius: 12px; font-size: 13px;
-            border: 1px solid rgba(255, 198, 92, .5); background: rgba(255, 198, 92, .08); }
-  #banner code { background: rgba(0, 0, 0, .4); padding: 2px 6px; border-radius: 6px; user-select: all; }
+  /* ---------- main ---------- */
+  main { position: relative; z-index: 1; height: 100vh; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+  header { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 18px; padding: 18px 30px 14px;
+           background: linear-gradient(180deg, rgba(5, 14, 19, .96) 60%, rgba(5, 14, 19, 0)); }
+  header h1 { margin: 0; font: 600 23px/1.15 var(--display); letter-spacing: .02em; }
+  header .sub { color: var(--muted); font-size: 13px; margin-top: 3px; }
+  header .right { margin-left: auto; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+  .pill { display: flex; align-items: center; gap: 7px; border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px;
+          font-size: 12px; color: var(--muted); background: rgba(0, 0, 0, .25); }
+  .pill .d { width: 7px; height: 7px; border-radius: 50%; background: var(--bad); }
+  .pill.ok .d { background: var(--teal); box-shadow: 0 0 8px var(--teal); }
+  .pill svg.i { width: 17px; height: 17px; }
+  .ask-btn { display: flex; align-items: center; gap: 8px; padding: 7px 15px 7px 7px; border-radius: 999px; font-weight: 600;
+             background: linear-gradient(135deg, var(--teal), var(--teal-2)); color: #032226; transition: .25s; }
+  .ask-btn img { width: 26px; height: 26px; border-radius: 50%; background: #061014; }
+  .ask-btn:hover { box-shadow: 0 0 22px rgba(47, 224, 214, .45); }
 
-  #log { flex: 1; min-height: 0; overflow-y: auto; padding: 6px 16px 12px; display: flex; flex-direction: column; gap: 9px;
-         scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
-  .msg { max-width: 88%; padding: 9px 13px; border-radius: 15px; white-space: pre-wrap; overflow-wrap: anywhere;
-         animation: rise .35s var(--ease) both; }
-  .msg.user { align-self: flex-end; background: linear-gradient(135deg, #17606a, #114650); border-bottom-right-radius: 4px; }
-  .msg.baku { align-self: flex-start; background: var(--panel-solid); border: 1px solid var(--line); border-bottom-left-radius: 4px; }
-  .msg.error { align-self: flex-start; background: rgba(255, 123, 123, .1); border: 1px solid rgba(255, 123, 123, .5); }
-  .note { align-self: flex-start; color: var(--dim); font-size: 12px; padding-left: 4px; animation: rise .3s var(--ease) both; }
-  .note::before { content: "› "; color: var(--teal); }
-  .hello { margin: auto 6px; color: var(--muted); text-align: center; font-size: 13px; }
-
-  #confirm { display: none; margin: 0 16px 10px; padding: 13px; border-radius: 14px;
-             border: 1px solid rgba(255, 198, 92, .6); background: rgba(255, 198, 92, .08);
-             animation: rise .3s var(--ease) both; }
-  #confirm .label { color: var(--warn); }
-  #confirm pre { margin: 8px 0 10px; white-space: pre-wrap; overflow-wrap: anywhere; font-family: inherit; font-size: 13px;
-                 max-height: 180px; overflow-y: auto; }
-  #confirm .row { display: flex; gap: 8px; }
-  .btn { border: 1px solid var(--line-strong); background: rgba(255, 255, 255, .04); border-radius: 10px;
-         padding: 7px 14px; transition: .2s; }
-  .btn:hover:not(:disabled) { border-color: var(--teal); }
-  .btn.go { background: var(--teal); border-color: var(--teal); color: #032226; font-weight: 600; }
-  .btn.go:hover:not(:disabled) { box-shadow: 0 0 18px rgba(47, 224, 214, .45); }
-  .btn:disabled { opacity: .5; }
-
-  #chips { display: flex; gap: 7px; padding: 0 16px 10px; overflow-x: auto; scrollbar-width: none; }
-  #chips::-webkit-scrollbar { display: none; }
-  #chips button { flex: none; background: rgba(47, 224, 214, .06); border: 1px solid var(--line);
-                  border-radius: 999px; padding: 5px 12px; font-size: 12px; color: var(--muted); transition: .2s; }
-  #chips button:hover:not(:disabled) { color: var(--text); border-color: var(--teal); transform: translateY(-1px); }
-  #chips button:disabled { opacity: .45; }
-  form { display: flex; gap: 8px; padding: 10px 16px 16px; border-top: 1px solid var(--line); }
-  #text { flex: 1; min-width: 0; resize: none; height: 42px; padding: 10px 13px; border-radius: 12px;
-          background: rgba(0, 0, 0, .35); border: 1px solid var(--line); transition: border-color .2s; }
-  #text:focus { outline: none; border-color: var(--teal); }
-  #text::placeholder { color: var(--dim); }
-
-  /* ---------- Dashboard ---------- */
-  #deck { position: relative; z-index: 1; height: 100vh; overflow-y: auto; padding: 20px 24px 28px;
-          scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
-  .top { display: flex; align-items: baseline; gap: 14px; margin-bottom: 16px; flex-wrap: wrap; }
-  .top h2 { margin: 0; font: 600 20px/1 var(--display); letter-spacing: .14em; text-transform: uppercase; }
-  .top .where { color: var(--muted); font-size: 13px; }
-  .top .pills { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
-  .pill { border: 1px solid var(--line); border-radius: 999px; padding: 3px 11px; font-size: 12px; color: var(--muted);
-          display: flex; align-items: center; gap: 6px; }
-  .pill i { width: 6px; height: 6px; border-radius: 50%; background: var(--bad); }
-  .pill.ok i { background: var(--teal); box-shadow: 0 0 8px var(--teal); }
-
+  .page { padding: 4px 30px 34px; animation: pagein .45s var(--ease) both; }
+  .section-title { display: flex; align-items: baseline; gap: 12px; margin: 26px 0 12px; }
+  .section-title h2 { margin: 0; font: 600 16px var(--display); letter-spacing: .04em; color: #cfe7ea; }
+  .section-title .more { margin-left: auto; color: var(--muted); font-size: 13px; transition: color .2s; }
+  .section-title .more:hover { color: var(--teal); }
   .grid { display: grid; gap: 14px; grid-template-columns: repeat(12, minmax(0, 1fr)); }
-  .card { position: relative; grid-column: span 12; background: var(--panel); border: 1px solid var(--line);
-          border-radius: 18px; padding: 16px; backdrop-filter: blur(10px);
-          animation: rise .6s var(--ease) both; animation-delay: calc(var(--i, 0) * 70ms); }
-  .card::before { content: ""; position: absolute; left: 18px; right: 18px; top: -1px; height: 1px;
-                  background: linear-gradient(90deg, transparent, var(--teal), transparent); opacity: .55; }
-  .card > .label { display: flex; align-items: center; margin-bottom: 12px; }
-  .card > .label .ghost { margin-left: auto; letter-spacing: 0; text-transform: none; font-family: inherit; padding: 2px 10px; }
-  .s4 { grid-column: span 4; } .s5 { grid-column: span 5; } .s6 { grid-column: span 6; }
-  .s7 { grid-column: span 7; } .s8 { grid-column: span 8; }
+  .card { position: relative; grid-column: span 12; background: linear-gradient(180deg, rgba(15, 36, 44, .86), rgba(9, 24, 30, .86));
+          border: 1px solid var(--line); border-radius: 18px; padding: 18px; backdrop-filter: blur(8px); }
+  .card::before { content: ""; position: absolute; left: 20px; right: 20px; top: -1px; height: 1px;
+                  background: linear-gradient(90deg, transparent, var(--teal), transparent); opacity: .45; }
+  .card > .label { display: flex; align-items: center; margin-bottom: 14px; gap: 10px; }
+  .card > .label .act { margin-left: auto; letter-spacing: 0; text-transform: none; font-family: inherit; font-size: 12px;
+                        border: 1px solid var(--line); border-radius: 999px; padding: 3px 11px; color: var(--muted); transition: .2s; }
+  .card > .label .act:hover:not(:disabled) { color: var(--text); border-color: var(--teal); }
+  .s3 { grid-column: span 3; } .s4 { grid-column: span 4; } .s5 { grid-column: span 5; } .s6 { grid-column: span 6; }
+  .s7 { grid-column: span 7; } .s8 { grid-column: span 8; } .s9 { grid-column: span 9; }
+  .rise { animation: rise .6s var(--ease) both; animation-delay: calc(var(--i, 0) * 60ms); }
 
-  /* gauges */
-  #vitals { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
-  .gauge { text-align: center; min-width: 0; }
-  .gauge svg { width: 100%; max-width: 124px; display: block; margin: 0 auto; overflow: visible; }
-  .gauge .track { fill: none; stroke: rgba(255, 255, 255, .07); stroke-width: 7; stroke-linecap: round; }
-  .gauge .fill { fill: none; stroke: var(--teal); stroke-width: 7; stroke-linecap: round;
-                 transition: stroke-dasharray .9s var(--ease), stroke .4s; filter: drop-shadow(0 0 5px currentColor); color: var(--teal); }
-  .gauge.warn .fill { stroke: var(--warn); color: var(--warn); }
-  .gauge.bad .fill { stroke: var(--bad); color: var(--bad); }
-  .gauge.none .fill { stroke: transparent; }
-  .gauge .num { font: 600 23px/1 var(--display); fill: var(--text); }
-  .gauge .unit { font: 11px var(--display); fill: var(--muted); letter-spacing: .08em; }
-  .gauge .name { font-family: var(--display); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; margin-top: 2px; }
-  .gauge .sub { color: var(--dim); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 17px; }
+  /* hero */
+  .hero { display: flex; align-items: center; gap: 28px; padding: 26px 30px; min-height: 196px; overflow: hidden; isolation: isolate;
+          background: linear-gradient(115deg, #0d3640 0%, #0a222b 45%, #07161c 100%); }
+  .hero .waves { position: absolute; inset: 0; z-index: -1; opacity: .55; }
+  .hero .waves path { fill: none; stroke: var(--teal); stroke-width: 1; }
+  .hero .w1 { animation: drift 14s linear infinite; } .hero .w2 { animation: drift 22s linear infinite reverse; opacity: .5; }
+  .hero .w3 { animation: drift 30s linear infinite; opacity: .3; }
+  .avatar { position: relative; flex: none; border-radius: 50%; }
+  .avatar video, .avatar img { position: absolute; inset: 6%; width: 88%; height: 88%; border-radius: 50%; object-fit: cover; background: #061014; }
+  .avatar .ring { position: absolute; inset: 0; border-radius: 50%;
+                  background: conic-gradient(from 0deg, transparent 0 55%, var(--teal) 80%, var(--mint) 93%, transparent 100%);
+                  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px));
+                  mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px)); animation: spin 9s linear infinite; }
+  .avatar .ping { position: absolute; inset: 3%; border-radius: 50%; border: 1px solid var(--teal); opacity: 0; }
+  body.thinking .avatar .ring { animation-duration: 1.5s; }
+  body.thinking .avatar .ping { animation: ping 1.8s var(--ease) infinite; }
+  body.thinking .avatar .ping + .ping { animation-delay: .9s; }
+  body.asking .avatar .ring { background: conic-gradient(from 0deg, transparent 0 40%, var(--warn) 85%, transparent 100%); animation-duration: 3s; }
+  .hero .avatar { width: 148px; height: 148px; }
+  .hero .copy { min-width: 0; flex: 1; }
+  .hero .hi { font: 600 30px/1.15 var(--display); margin: 0; letter-spacing: .01em; }
+  .hero .state { margin: 8px 0 18px; color: #bcd9dc; font-size: 15px; display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+  .hero .state .d { width: 9px; height: 9px; border-radius: 50%; background: var(--teal); box-shadow: 0 0 12px var(--teal); }
+  .hero .state.warn .d { background: var(--warn); box-shadow: 0 0 12px var(--warn); }
+  .hero .state a { color: var(--teal); cursor: pointer; text-decoration: none; }
+  .hero form { display: flex; gap: 8px; max-width: 560px; }
+  .hero input { flex: 1; min-width: 0; padding: 11px 15px; border-radius: 12px; background: rgba(0, 0, 0, .38); border: 1px solid var(--line-strong); }
+  .hero input:focus { outline: none; border-color: var(--teal); }
+  .hero input::placeholder { color: var(--dim); }
 
-  /* chart */
-  #chart { width: 100%; height: 168px; display: block; }
-  #chart .gridline { stroke: rgba(255, 255, 255, .06); stroke-width: 1; }
-  #chart path.line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-  .legend { display: flex; gap: 16px; flex-wrap: wrap; color: var(--muted); font-size: 12px; margin-top: 8px; }
-  .legend b { color: var(--text); font: 600 13px var(--display); }
-  .legend .sw { display: inline-block; width: 9px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
-  .legend .net { margin-left: auto; }
+  /* quick actions */
+  .qa { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: 24px 14px 18px; min-height: 150px;
+        transition: .35s var(--ease); }
+  .qa:hover { transform: translateY(-3px); border-color: var(--line-strong); box-shadow: 0 14px 30px rgba(0, 0, 0, .35); }
+  .qa:active { transform: scale(.98); }
+  .badge { display: grid; place-items: center; width: 52px; height: 58px; margin-bottom: 6px; color: var(--teal);
+           clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+           background: linear-gradient(160deg, rgba(47, 224, 214, .35), rgba(47, 224, 214, .06)); transition: .35s var(--ease); }
+  .qa:hover .badge { background: linear-gradient(160deg, rgba(47, 224, 214, .55), rgba(47, 224, 214, .12)); }
+  .badge svg.i { width: 24px; height: 24px; }
+  .qa b { font: 600 15px var(--display); letter-spacing: .02em; }
+  .qa span { color: var(--muted); font-size: 12px; }
 
-  /* switches */
-  #switches { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .tile { display: flex; flex-direction: column; gap: 10px; text-align: left; padding: 12px; border-radius: 14px;
-          border: 1px solid var(--line); background: rgba(0, 0, 0, .22); transition: .3s var(--ease); min-width: 0; }
+  /* vitals tiles */
+  .vitals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .vt { display: flex; align-items: center; gap: 14px; padding: 12px; border-radius: 14px; background: rgba(0, 0, 0, .22); border: 1px solid var(--line); min-width: 0; }
+  .ring-g { position: relative; width: 92px; height: 92px; flex: none; }
+  .ring-g svg { width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
+  .ring-g .tk { fill: none; stroke: rgba(255, 255, 255, .08); stroke-width: 7; stroke-dasharray: 3 2.2; }
+  .ring-g .fl { fill: none; stroke: var(--teal); stroke-width: 7; stroke-linecap: round; transition: stroke-dashoffset .9s var(--ease), stroke .4s;
+                filter: drop-shadow(0 0 5px rgba(47, 224, 214, .6)); }
+  .ring-g.warn .fl { stroke: var(--warn); filter: drop-shadow(0 0 5px rgba(255, 198, 92, .6)); }
+  .ring-g.bad .fl { stroke: var(--bad); filter: drop-shadow(0 0 5px rgba(255, 123, 123, .6)); }
+  .ring-g .v { position: absolute; inset: 0; display: grid; place-items: center; font: 600 22px var(--display); }
+  .ring-g .v small { font-size: 12px; color: var(--muted); margin-left: 1px; }
+  .vt .t { font: 600 16px var(--display); letter-spacing: .06em; }
+  .vt .l { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .vt .info { min-width: 0; }
+
+  /* mode bar */
+  .modes { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 14px; border-radius: 12px;
+           background: rgba(0, 0, 0, .3); border: 1px solid var(--line); padding: 4px; }
+  .modes .thumb { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / 4); border-radius: 9px;
+                  background: linear-gradient(135deg, var(--teal), var(--teal-2)); box-shadow: 0 0 18px rgba(47, 224, 214, .35);
+                  transition: transform .45s var(--spring), opacity .3s; }
+  .modes button { position: relative; display: flex; align-items: center; justify-content: center; gap: 7px; padding: 9px 4px;
+                  border-radius: 9px; color: var(--muted); font-weight: 600; transition: color .3s; }
+  .modes button:hover:not(:disabled):not(.sel) { color: var(--text); }
+  .modes button.sel { color: #032226; }
+  .modes button svg.i { width: 17px; height: 17px; }
+  .modes.na { opacity: .45; }
+  .modes.big button { padding: 14px 6px; font-size: 15px; }
+  .mode-hint { color: var(--muted); font-size: 12px; margin-top: 8px; min-height: 18px; }
+
+  /* switch rows (home) */
+  .sw-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 4px; border-bottom: 1px solid var(--line); text-align: left; }
+  .sw-row:last-of-type { border-bottom: 0; }
+  .sw-row .ico { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 11px; background: rgba(0, 0, 0, .3); color: var(--dim); transition: .3s; }
+  .sw-row .nm { flex: 1; min-width: 0; } .sw-row .nm div:last-child { color: var(--dim); font-size: 12px; }
+  .knob { width: 40px; height: 22px; border-radius: 999px; background: rgba(255, 255, 255, .1); position: relative; flex: none; transition: .3s; }
+  .knob::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--muted);
+                 transition: .35s var(--spring); }
+  .on .knob { background: var(--teal); } .on .knob::after { left: 21px; background: #032226; }
+  .sw-row.on .ico { color: var(--teal); background: rgba(47, 224, 214, .12); box-shadow: 0 0 14px rgba(47, 224, 214, .15); }
+  .sw-row.on .nm div:last-child { color: var(--mint); }
+  .na { opacity: .45; } .wait { opacity: .7; pointer-events: none; }
+
+  /* switch tiles (controls page) */
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+  .tile { display: flex; flex-direction: column; gap: 14px; padding: 16px; border-radius: 16px; text-align: left; border: 1px solid var(--line);
+          background: rgba(0, 0, 0, .22); transition: .3s var(--ease); min-width: 0; }
   .tile:hover:not(:disabled) { border-color: var(--line-strong); transform: translateY(-2px); }
   .tile:active:not(:disabled) { transform: scale(.97); }
-  .tile .rowx { display: flex; align-items: center; justify-content: space-between; }
-  .tile svg { width: 24px; height: 24px; stroke: var(--dim); fill: none; stroke-width: 1.7; stroke-linecap: round;
-              stroke-linejoin: round; transition: .3s; }
-  .tile .knob { width: 36px; height: 20px; border-radius: 999px; background: rgba(255, 255, 255, .1); position: relative; transition: .3s; }
-  .tile .knob::after { content: ""; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 50%;
-                       background: var(--muted); transition: .35s cubic-bezier(.34, 1.56, .64, 1); }
-  .tile .t { font-weight: 600; }
-  .tile .s { color: var(--dim); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .tile.on { border-color: rgba(47, 224, 214, .5); background: linear-gradient(160deg, rgba(47, 224, 214, .16), rgba(47, 224, 214, .03));
-             box-shadow: 0 0 22px rgba(47, 224, 214, .1) inset; }
-  .tile.on svg { stroke: var(--teal); filter: drop-shadow(0 0 6px rgba(47, 224, 214, .7)); }
-  .tile.on .knob { background: var(--teal); }
-  .tile.on .knob::after { left: 19px; background: #032226; }
+  .tile .top { display: flex; justify-content: space-between; align-items: center; }
+  .tile svg.i { width: 28px; height: 28px; color: var(--dim); transition: .3s; }
+  .tile .t { font: 600 16px var(--display); }
+  .tile .s { color: var(--dim); font-size: 12px; }
+  .tile.on { border-color: rgba(47, 224, 214, .5); background: linear-gradient(160deg, rgba(47, 224, 214, .17), rgba(47, 224, 214, .03)); }
+  .tile.on svg.i { color: var(--teal); filter: drop-shadow(0 0 6px rgba(47, 224, 214, .7)); }
   .tile.on .s { color: var(--mint); }
-  .tile.na { opacity: .45; }
-  .tile.wait { opacity: .7; pointer-events: none; }
 
-  /* power */
-  .seg { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); background: rgba(0, 0, 0, .3);
-         border: 1px solid var(--line); border-radius: 12px; padding: 4px; }
-  .seg .thumb { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / 3); border-radius: 9px;
-                background: linear-gradient(135deg, var(--teal), #1fb9b0); transition: transform .45s cubic-bezier(.34, 1.3, .64, 1), opacity .3s;
-                box-shadow: 0 0 18px rgba(47, 224, 214, .35); }
-  .seg button { position: relative; background: none; border: 0; padding: 8px 4px; border-radius: 9px; color: var(--muted);
-                font-weight: 600; transition: color .3s; }
-  .seg button.sel { color: #032226; }
-  .seg.na { opacity: .45; }
-  .hint { color: var(--dim); font-size: 12px; margin-top: 6px; min-height: 18px; }
-  .slide { margin-top: 16px; }
-  .slide .head { display: flex; justify-content: space-between; align-items: baseline; }
-  .slide .head b { font: 600 16px var(--display); }
-  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 22px; background: none; margin: 4px 0 0; }
+  /* sliders */
+  .slide { margin-top: 14px; }
+  .slide .head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .slide .head b { font: 600 17px var(--display); }
+  .slide .hint { color: var(--dim); font-size: 12px; margin-top: 4px; }
+  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 24px; background: none; margin: 4px 0 0; }
   input[type=range]::-webkit-slider-runnable-track { height: 6px; border-radius: 3px;
     background: linear-gradient(90deg, var(--teal) var(--p, 50%), rgba(255, 255, 255, .1) var(--p, 50%)); }
   input[type=range]::-moz-range-track { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .1); }
@@ -190,60 +200,271 @@
   input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--text); border: 3px solid var(--teal); }
   input[type=range]:active::-webkit-slider-thumb { transform: scale(1.2); }
   input[type=range]:disabled { opacity: .4; }
+  .flash { animation: flash 1.2s var(--ease); }
 
-  /* lists */
-  .rec { padding: 11px 12px; border-radius: 12px; border: 1px solid rgba(255, 198, 92, .4); background: rgba(255, 198, 92, .06);
-         margin-bottom: 8px; animation: rise .4s var(--ease) both; }
-  .rec p { margin: 0 0 3px; }
-  .rec .do { color: var(--muted); font-size: 12px; }
-  .rec .btn { margin-top: 8px; padding: 4px 11px; font-size: 12px; }
-  .calm { color: var(--muted); display: flex; align-items: center; gap: 10px; padding: 6px 0; }
-  .calm i { width: 9px; height: 9px; border-radius: 50%; background: var(--teal); box-shadow: 0 0 12px var(--teal); animation: blink 2.4s ease-in-out infinite; }
-  .rowbar { margin-bottom: 9px; }
+  /* performance page */
+  .mode-card { display: flex; gap: 16px; align-items: flex-start; }
+  .mode-card .badge { flex: none; margin: 0; }
+  .mode-card h3 { margin: 0 0 4px; font: 600 18px var(--display); }
+  .mode-card ul { margin: 6px 0 0; padding-left: 18px; color: var(--muted); }
+  .stat { display: flex; justify-content: space-between; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+  .stat:last-child { border-bottom: 0; } .stat span:first-child { color: var(--muted); } .stat b { font: 600 15px var(--display); }
+  #chart { width: 100%; height: 190px; display: block; }
+  #chart .gl { stroke: rgba(255, 255, 255, .06); stroke-width: 1; }
+  #chart path.line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; color: var(--muted); font-size: 12px; margin-top: 8px; }
+  .legend b { color: var(--text); font: 600 13px var(--display); }
+  .legend .sw { display: inline-block; width: 10px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+  .legend .net { margin-left: auto; }
+  .note { display: flex; gap: 10px; padding: 11px 13px; border-radius: 12px; background: rgba(0, 0, 0, .25); border: 1px dashed var(--line-strong);
+          color: var(--muted); font-size: 13px; margin-top: 14px; }
+
+  /* health page */
+  .rec { padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(255, 198, 92, .4); background: rgba(255, 198, 92, .06); margin-bottom: 8px; }
+  .rec p { margin: 0 0 3px; } .rec .do { color: var(--muted); font-size: 12px; }
+  .calm { display: flex; align-items: center; gap: 10px; color: var(--muted); padding: 4px 0; }
+  .calm i { width: 10px; height: 10px; border-radius: 50%; background: var(--teal); box-shadow: 0 0 12px var(--teal); animation: blink 2.4s ease-in-out infinite; }
+  .rowbar { margin-bottom: 10px; }
   .rowbar .kv { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; }
   .rowbar .kv span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .rowbar .kv span:last-child { color: var(--muted); flex: none; }
-  .bar { height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .07); margin-top: 4px; overflow: hidden; }
-  .bar i { display: block; height: 100%; width: 0; border-radius: 2px; background: linear-gradient(90deg, #1fb9b0, var(--teal)); transition: width .9s var(--ease); }
+  .bar { height: 5px; border-radius: 3px; background: rgba(255, 255, 255, .07); margin-top: 5px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; border-radius: 3px; background: linear-gradient(90deg, var(--teal-2), var(--teal)); transition: width .9s var(--ease); }
   .bar i.warn { background: var(--warn); } .bar i.bad { background: var(--bad); }
-  .muted { color: var(--muted); font-size: 13px; }
 
-  #toast { position: fixed; left: 50%; bottom: 22px; transform: translate(-50%, 30px); opacity: 0; z-index: 5;
-           background: #2a1414; border: 1px solid var(--bad); border-radius: 12px; padding: 10px 16px; max-width: 80vw;
-           transition: .35s var(--ease); pointer-events: none; }
+  .btn { border: 1px solid var(--line-strong); background: rgba(255, 255, 255, .04); border-radius: 10px; padding: 7px 14px; transition: .2s; }
+  .btn:hover:not(:disabled) { border-color: var(--teal); }
+  .btn.go { background: linear-gradient(135deg, var(--teal), var(--teal-2)); border-color: var(--teal); color: #032226; font-weight: 600; }
+  .btn.go:hover:not(:disabled) { box-shadow: 0 0 18px rgba(47, 224, 214, .45); }
+  .btn.sm { padding: 4px 11px; font-size: 12px; margin-top: 8px; }
+  .btn:disabled { opacity: .5; }
+
+  /* ---------- Baku drawer ---------- */
+  #scrim { position: fixed; inset: 0; z-index: 4; background: rgba(0, 0, 0, .45); opacity: 0; pointer-events: none; transition: opacity .35s; }
+  #drawer { position: fixed; top: 0; right: 0; bottom: 0; z-index: 5; width: min(var(--drawer), 100vw); display: flex; flex-direction: column;
+            background: linear-gradient(180deg, #0a1d24, #050f14); border-left: 1px solid var(--line-strong);
+            box-shadow: -24px 0 60px rgba(0, 0, 0, .5); transform: translateX(105%); transition: transform .45s var(--ease); }
+  body.chat-open #drawer { transform: none; }
+  body.chat-open #scrim { opacity: 1; pointer-events: auto; }
+  .d-head { display: flex; align-items: center; gap: 13px; padding: 16px 16px 12px; border-bottom: 1px solid var(--line); }
+  .d-head .avatar { width: 58px; height: 58px; }
+  .d-head h2 { margin: 0; font: 600 19px/1 var(--display); letter-spacing: .2em; }
+  .mood { color: var(--muted); font-size: 12px; margin-top: 5px; display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+  .mood i { width: 7px; height: 7px; border-radius: 50%; background: var(--dim); }
+  body.ready .mood i { background: var(--teal); box-shadow: 0 0 10px var(--teal); }
+  body.thinking .mood i { animation: blink 1s ease-in-out infinite; }
+  body.asking .mood i { background: var(--warn); box-shadow: 0 0 10px var(--warn); }
+  .d-head .tools { margin-left: auto; display: flex; gap: 6px; }
+  .icon-btn { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; color: var(--muted); border: 1px solid var(--line); transition: .2s; }
+  .icon-btn:hover { color: var(--text); border-color: var(--teal); }
+  .icon-btn svg.i { width: 18px; height: 18px; }
+  #banner { display: none; margin: 12px 16px 0; padding: 11px 13px; border-radius: 12px; font-size: 13px; border: 1px solid rgba(255, 198, 92, .5); background: rgba(255, 198, 92, .08); }
+  #banner code { background: rgba(0, 0, 0, .4); padding: 2px 6px; border-radius: 6px; user-select: all; }
+  #log { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 9px;
+         scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+  .msg { max-width: 88%; padding: 9px 13px; border-radius: 15px; white-space: pre-wrap; overflow-wrap: anywhere; animation: rise .35s var(--ease) both; }
+  .msg.user { align-self: flex-end; background: linear-gradient(135deg, #17606a, #114650); border-bottom-right-radius: 4px; }
+  .msg.baku { align-self: flex-start; background: var(--card-2); border: 1px solid var(--line); border-bottom-left-radius: 4px; }
+  .msg.error { align-self: flex-start; background: rgba(255, 123, 123, .1); border: 1px solid rgba(255, 123, 123, .5); }
+  .tnote { align-self: flex-start; color: var(--dim); font-size: 12px; padding-left: 4px; animation: rise .3s var(--ease) both; }
+  .tnote::before { content: "› "; color: var(--teal); }
+  .hello { margin: auto 8px; color: var(--muted); text-align: center; font-size: 13px; }
+  #confirm { display: none; margin: 0 16px 10px; padding: 13px; border-radius: 14px; border: 1px solid rgba(255, 198, 92, .6);
+             background: rgba(255, 198, 92, .08); animation: rise .3s var(--ease) both; }
+  #confirm .label { color: var(--warn); }
+  #confirm pre { margin: 8px 0 10px; white-space: pre-wrap; overflow-wrap: anywhere; font-family: inherit; font-size: 13px; max-height: 180px; overflow-y: auto; }
+  #confirm .row { display: flex; gap: 8px; }
+  #chips { display: flex; gap: 7px; padding: 0 16px 10px; overflow-x: auto; scrollbar-width: none; }
+  #chips::-webkit-scrollbar { display: none; }
+  #chips button { flex: none; background: rgba(47, 224, 214, .06); border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px;
+                  font-size: 12px; color: var(--muted); transition: .2s; }
+  #chips button:hover:not(:disabled) { color: var(--text); border-color: var(--teal); }
+  #chips button:disabled { opacity: .45; }
+  #form { display: flex; gap: 8px; padding: 10px 16px 16px; border-top: 1px solid var(--line); }
+  #text { flex: 1; min-width: 0; resize: none; height: 42px; padding: 10px 13px; border-radius: 12px; background: rgba(0, 0, 0, .35); border: 1px solid var(--line); }
+  #text:focus { outline: none; border-color: var(--teal); }
+  #text::placeholder { color: var(--dim); }
+
+
+  #toast { position: fixed; left: 50%; bottom: 22px; transform: translate(-50%, 30px); opacity: 0; z-index: 6; background: #2a1414; border: 1px solid var(--bad);
+           border-radius: 12px; padding: 10px 16px; max-width: 80vw; transition: .35s var(--ease); pointer-events: none; }
   #toast.show { transform: translate(-50%, 0); opacity: 1; }
 
   @keyframes spin { to { transform: rotate(360deg); } }
-  @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
-  @keyframes ping { 0% { transform: scale(1); opacity: .7; } 100% { transform: scale(1.55); opacity: 0; } }
+  @keyframes ping { 0% { transform: scale(1); opacity: .7; } 100% { transform: scale(1.5); opacity: 0; } }
   @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
   @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  @keyframes pagein { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  @keyframes drift { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+  @keyframes flash { 0% { box-shadow: 0 0 0 0 rgba(47, 224, 214, .7); } 100% { box-shadow: 0 0 0 18px rgba(47, 224, 214, 0); } }
 
-  @media (max-width: 1180px) { .s4, .s5, .s7, .s8 { grid-column: span 6; } }
-  @media (max-width: 920px) {
-    body { grid-template-columns: 1fr; overflow: auto; }
-    #baku { height: 78vh; border-right: 0; border-bottom: 1px solid var(--line); }
-    #deck { height: auto; overflow: visible; padding: 16px; }
-    .s4, .s5, .s6, .s7, .s8 { grid-column: span 12; }
-    #vitals { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  @media (max-width: 1280px) { .s3 { grid-column: span 6; } .s4, .s5, .s7, .s8, .s9 { grid-column: span 12; } .vitals { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 1000px) { .vitals { grid-template-columns: 1fr; } .s6 { grid-column: span 12; } }
+  @media (max-width: 720px) {
+    body { grid-template-columns: 1fr; }
+    nav { position: fixed; left: 0; right: 0; bottom: 0; flex-direction: row; padding: 4px 6px; border-right: 0; border-top: 1px solid var(--line); }
+    nav .brand, nav .spacer { display: none; }
+    .nav { flex: 1; padding: 6px 2px; font-size: 11px; } .nav::before { display: none; } .nav .dot { right: 30%; top: 6px; }
+    main { padding-bottom: 76px; }
+    header { padding: 14px 16px 10px; flex-wrap: wrap; } .page { padding: 4px 16px 30px; }
+    .hero { flex-direction: column; text-align: center; padding: 22px 18px; } .hero form { margin: 0 auto; } .hero .state { justify-content: center; }
+    .s3 { grid-column: span 6; } .qa { min-height: 0; padding: 18px 10px 14px; }
+    .modes button span { display: none; }
   }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
-    #sea { display: none; }
+    #sea, .hero .waves { display: none; }
   }
 </style>
 </head>
 <body>
 <canvas id="sea"></canvas>
 
-<section id="baku">
-  <div class="hero">
-    <div class="orb"><div class="ring"></div><div class="ping"></div><div class="ping"></div><video id="face" poster="/baku.png" muted loop playsinline preload="auto" aria-hidden="true"><source src="/baku.webm" type="video/webm"><source src="/baku.mp4" type="video/mp4"></video></div>
-    <div><h1>BAKU</h1><div class="mood"><i></i><span id="mood">Waking up…</span></div></div>
-    <button class="ghost" id="reset" title="Start a new conversation">New chat</button>
+<nav aria-label="Sections">
+  <div class="brand"><img src="/baku.png" alt="Baku"></div>
+  <button class="nav" data-page="home"><span class="ico"><svg class="i" viewBox="0 0 24 24"><path d="M3.5 11 12 4l8.5 7M6 9.5V20h12V9.5M10 20v-5h4v5"/></svg></span>Home</button>
+  <button class="nav" data-page="performance"><span class="ico"><svg class="i" viewBox="0 0 24 24"><path d="M4 18a8 8 0 1 1 16 0M12 18l4-6M8 7.5l.6 1M4.6 12l1 .3M19.4 12l-1 .3M16 7.5l-.6 1"/></svg></span>Performance</button>
+  <button class="nav" data-page="controls"><span class="ico"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="6"/><circle cx="15" cy="12" r="3"/></svg></span>Controls</button>
+  <button class="nav" data-page="health"><span class="ico"><svg class="i" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/><path d="M8 12h2l1-2 2 4 1-2h2"/></svg></span>Health</button>
+  <div class="spacer"></div>
+  <button class="nav" id="nav-baku"><span class="ico"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01"/></svg></span>Baku<i class="dot hidden" id="nav-dot"></i></button>
+</nav>
+
+<main>
+  <header>
+    <div><h1 id="device">This PC</h1><div class="sub" id="where">Baku Control Center</div></div>
+    <div class="right">
+      <span class="pill" id="p-batt"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="7" width="16" height="10" rx="2"/><path d="M21 10.5v3"/></svg><span id="p-batt-v">–</span></span>
+      <span class="pill" id="p-model"><i class="d"></i><span id="p-model-v">Model</span></span>
+      <button class="ask-btn" id="ask-top"><img src="/baku.png" alt="">Ask Baku</button>
+    </div>
+  </header>
+
+  <!-- ===================== HOME ===================== -->
+  <section class="page" id="page-home">
+    <div class="card hero rise">
+      <svg class="waves" viewBox="0 0 1200 200" preserveAspectRatio="none" aria-hidden="true">
+        <path class="w1" d="M0 120 Q75 90 150 120 T300 120 T450 120 T600 120 T750 120 T900 120 T1050 120 T1200 120 T1350 120 T1500 120 T1650 120 T1800 120 T1950 120 T2100 120 T2250 120 T2400 120"/>
+        <path class="w2" d="M0 150 Q100 115 200 150 T400 150 T600 150 T800 150 T1000 150 T1200 150 T1400 150 T1600 150 T1800 150 T2000 150 T2200 150 T2400 150"/>
+        <path class="w3" d="M0 80 Q120 50 240 80 T480 80 T720 80 T960 80 T1200 80 T1440 80 T1680 80 T1920 80 T2160 80 T2400 80"/>
+      </svg>
+      <div class="avatar"><div class="ring"></div><div class="ping"></div><div class="ping"></div>
+        <video class="face" poster="/baku.png" muted loop playsinline preload="auto" aria-hidden="true"><source src="/baku.webm" type="video/webm"><source src="/baku.mp4" type="video/mp4"></video></div>
+      <div class="copy">
+        <h2 class="hi" id="greet">Hello.</h2>
+        <div class="state" id="summary"><i class="d"></i><span>Checking on your PC…</span></div>
+        <form id="hero-form"><input id="hero-text" placeholder="Ask Baku anything about this PC…" autocomplete="off"><button class="btn go">Ask</button></form>
+      </div>
+    </div>
+
+    <div class="section-title"><h2>Quick actions</h2></div>
+    <div class="grid">
+      <button class="card qa s3 rise" style="--i:1" data-ask="Check my PC's health and recommend fixes">
+        <span class="badge"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></span>
+        <b>Health check</b><span>Find what's slowing this PC down</span></button>
+      <button class="card qa s3 rise" style="--i:2" data-ask="My laptop feels hot. What can we do?">
+        <span class="badge"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5 12 6l2.5-1.5M9.5 19.5 12 18l2.5 1.5"/></svg></span>
+        <b>Cool it down</b><span>Quieter fans, less heat</span></button>
+      <button class="card qa s3 rise" style="--i:3" data-ask="Tidy my Desktop">
+        <span class="badge"><svg class="i" viewBox="0 0 24 24"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6H9l2 2h8.5A1.5 1.5 0 0 1 21 9.5V18a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18z"/></svg></span>
+        <b>Tidy my files</b><span>Sort the Desktop into folders</span></button>
+      <button class="card qa s3 rise" style="--i:4" data-ask="What reminders do I have, and how much have I spent this month?">
+        <span class="badge"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4M8.5 14.5l2 2 4-4"/></svg></span>
+        <b>My day</b><span>Reminders and spending</span></button>
+    </div>
+
+    <div class="section-title"><h2>At a glance</h2><button class="more" data-go="performance">Performance ›</button></div>
+    <div class="grid">
+      <div class="card s8 rise" style="--i:5">
+        <div class="vitals">
+          <div class="vt"><div class="ring-g" id="g-cpu"></div><div class="info"><div class="t">Processor</div><div class="l" id="cpu-l1">–</div><div class="l" id="cpu-l2"></div></div></div>
+          <div class="vt"><div class="ring-g" id="g-ram"></div><div class="info"><div class="t">Memory</div><div class="l" id="ram-l1">–</div><div class="l" id="ram-l2"></div></div></div>
+          <div class="vt"><div class="ring-g" id="g-gpu"></div><div class="info"><div class="t">Graphics</div><div class="l" id="gpu-l1">–</div><div class="l" id="gpu-l2"></div></div></div>
+        </div>
+        <div class="modes" data-modes></div>
+        <div class="mode-hint" data-mode-hint></div>
+      </div>
+      <div class="card s4 rise" style="--i:6">
+        <div class="label">Quick switches <button class="act" data-go="controls">All controls</button></div>
+        <div id="sw-rows"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== PERFORMANCE ===================== -->
+  <section class="page hidden" id="page-performance">
+    <div class="section-title" style="margin-top:8px"><h2>Power mode</h2></div>
+    <div class="modes big" data-modes></div>
+    <div class="grid" style="margin-top:14px">
+      <div class="card s7 rise" id="mode-card"><div class="mode-card">
+        <span class="badge" id="mode-badge"></span>
+        <div><h3 id="mode-title">–</h3><div class="muted" id="mode-desc"></div><ul id="mode-list"></ul></div>
+      </div></div>
+      <div class="card s5 rise" style="--i:1" id="custom-card">
+        <div class="label">Custom tuning</div>
+        <div class="slide" style="margin-top:0">
+          <div class="head"><span>Processor power limit</span><b id="cpu-val">–</b></div>
+          <input type="range" id="cpu-limit" min="30" max="100" step="5" value="100" disabled>
+          <div class="hint">Lower runs cooler and quieter and saves battery, but slower. 100% removes the limit.</div>
+        </div>
+        <div class="note"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg>
+          <span>Fan curves and temperature targets are set by the laptop's own firmware, so they aren't adjustable here yet.</span></div>
+      </div>
+      <div class="card s8 rise" style="--i:2">
+        <div class="label">Activity · last 2 minutes</div>
+        <svg id="chart" viewBox="0 0 300 100" preserveAspectRatio="none">
+          <defs><linearGradient id="g-area" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2fe0d6" stop-opacity=".35"/><stop offset="1" stop-color="#2fe0d6" stop-opacity="0"/></linearGradient></defs>
+          <line class="gl" x1="0" x2="300" y1="25" y2="25"/><line class="gl" x1="0" x2="300" y1="50" y2="50"/><line class="gl" x1="0" x2="300" y1="75" y2="75"/>
+          <path id="area-cpu" fill="url(#g-area)"/><path id="line-ram" class="line" stroke="#a4f3d6" stroke-opacity=".55" stroke-dasharray="4 4"/><path id="line-cpu" class="line" stroke="#2fe0d6"/>
+        </svg>
+        <div class="legend">
+          <span><i class="sw" style="background:#2fe0d6"></i>Processor <b id="l-cpu">–</b></span>
+          <span><i class="sw" style="background:#a4f3d6"></i>Memory <b id="l-ram">–</b></span>
+          <span class="net">↓ <b id="l-down">–</b> &nbsp; ↑ <b id="l-up">–</b></span>
+        </div>
+      </div>
+      <div class="card s4 rise" style="--i:3"><div class="label">Graphics card</div><div id="gpu-stats"><div class="muted">Checking…</div></div></div>
+    </div>
+  </section>
+
+  <!-- ===================== CONTROLS ===================== -->
+  <section class="page hidden" id="page-controls">
+    <div class="section-title" style="margin-top:8px"><h2>Connections and privacy</h2></div>
+    <div class="tiles" id="tiles"></div>
+    <div class="section-title"><h2>Display</h2></div>
+    <div class="grid"><div class="card s6">
+      <div class="slide" style="margin-top:0">
+        <div class="head"><span>Screen brightness</span><b id="bri-val">–</b></div>
+        <input type="range" id="brightness" min="5" max="100" step="1" value="70" disabled>
+        <div class="hint" id="bri-hint"></div>
+      </div>
+    </div></div>
+  </section>
+
+  <!-- ===================== HEALTH ===================== -->
+  <section class="page hidden" id="page-health">
+    <div class="grid" style="margin-top:8px; align-items:start">
+      <div class="card s6 rise"><div class="label">Baku noticed <button class="act" id="refresh">Check again</button></div><div id="recs"><div class="muted">Checking…</div></div></div>
+      <div class="card s6 rise" style="--i:1"><div class="label">This PC</div><div id="pc-stats"><div class="muted">Checking…</div></div></div>
+      <div class="card s6 rise" style="--i:2"><div class="label">Storage</div><div id="drives"><div class="muted">Checking…</div></div></div>
+      <div class="card s6 rise" style="--i:3"><div class="label">Heaviest programs</div><div id="procs"><div class="muted">Checking…</div></div></div>
+    </div>
+  </section>
+</main>
+
+<div id="scrim"></div>
+<aside id="drawer" aria-label="Chat with Baku">
+  <div class="d-head">
+    <div class="avatar"><div class="ring"></div><div class="ping"></div><div class="ping"></div>
+      <video class="face" poster="/baku.png" muted loop playsinline preload="auto" aria-hidden="true"><source src="/baku.webm" type="video/webm"><source src="/baku.mp4" type="video/mp4"></video></div>
+    <div><h2>BAKU</h2><div class="mood"><i></i><span id="mood">Waking up…</span></div></div>
+    <div class="tools">
+      <button class="icon-btn" id="reset" title="New chat"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+      <button class="icon-btn" id="close" title="Close"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
   </div>
   <div id="banner"></div>
-  <div id="log"><div class="hello" id="hello">I live on this PC, and nothing you tell me leaves it.<br>Ask me anything about it, or use the controls yourself.</div></div>
+  <div id="log"><div class="hello" id="hello">I live on this PC, and nothing you tell me leaves it.<br>Ask me anything about it.</div></div>
   <div id="confirm">
     <div class="label">Baku needs your OK</div>
     <pre id="confirm-what"></pre>
@@ -251,77 +472,19 @@
   </div>
   <div id="chips">
     <button>Check my PC and recommend fixes</button>
-    <button>My laptop feels hot. What can we do?</button>
-    <button>Tidy my Desktop</button>
     <button>What's using my memory?</button>
-    <button>What reminders do I have?</button>
-    <button>How much did I spend this month?</button>
+    <button>What's taking up space in Downloads?</button>
+    <button>Is Defender on?</button>
   </div>
-  <form id="form">
-    <textarea id="text" placeholder="Ask Baku…" autofocus></textarea>
-    <button class="btn go" id="send">Send</button>
-  </form>
-</section>
-
-<section id="deck">
-  <div class="top">
-    <h2>Control Center</h2><span class="where" id="where"></span>
-    <div class="pills"><span class="pill" id="p-ollama"><i></i>Ollama</span><span class="pill" id="p-model"><i></i><span id="p-model-name">Model</span></span></div>
-  </div>
-  <div class="grid">
-    <div class="card" style="--i:0"><div class="label">Vitals</div><div id="vitals"></div></div>
-
-    <div class="card s7" style="--i:1">
-      <div class="label">Activity · last 2 minutes</div>
-      <svg id="chart" viewBox="0 0 300 100" preserveAspectRatio="none">
-        <defs>
-          <linearGradient id="g-cpu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2fe0d6" stop-opacity=".35"/><stop offset="1" stop-color="#2fe0d6" stop-opacity="0"/></linearGradient>
-        </defs>
-        <line class="gridline" x1="0" x2="300" y1="25" y2="25"/><line class="gridline" x1="0" x2="300" y1="50" y2="50"/><line class="gridline" x1="0" x2="300" y1="75" y2="75"/>
-        <path id="area-cpu" fill="url(#g-cpu)"/><path id="line-ram" class="line" stroke="#a4f3d6" stroke-opacity=".55" stroke-dasharray="4 4"/><path id="line-cpu" class="line" stroke="#2fe0d6"/>
-      </svg>
-      <div class="legend">
-        <span><i class="sw" style="background:#2fe0d6"></i>Processor <b id="l-cpu">–</b></span>
-        <span><i class="sw" style="background:#a4f3d6"></i>Memory <b id="l-ram">–</b></span>
-        <span class="net">↓ <b id="l-down">–</b> &nbsp; ↑ <b id="l-up">–</b></span>
-      </div>
-    </div>
-
-    <div class="card s5" style="--i:2"><div class="label">Quick switches</div><div id="switches"></div></div>
-
-    <div class="card s6" style="--i:3">
-      <div class="label">Power and heat</div>
-      <div class="seg" id="mode"><div class="thumb"></div><button data-mode="efficiency">Quiet</button><button data-mode="balanced">Balanced</button><button data-mode="performance">Performance</button></div>
-      <div class="hint" id="mode-hint"></div>
-      <div class="slide">
-        <div class="head"><span>Processor power limit</span><b id="cpu-val">–</b></div>
-        <input type="range" id="cpu-limit" min="30" max="100" step="5" value="100" disabled>
-        <div class="hint">Lower runs cooler and quieter and saves battery, but slower.</div>
-      </div>
-    </div>
-
-    <div class="card s6" style="--i:4">
-      <div class="label">Display</div>
-      <div class="slide" style="margin-top:0">
-        <div class="head"><span>Screen brightness</span><b id="bri-val">–</b></div>
-        <input type="range" id="brightness" min="5" max="100" step="1" value="70" disabled>
-        <div class="hint" id="bri-hint"></div>
-      </div>
-      <div class="label" style="margin:18px 0 10px">Storage</div>
-      <div id="drives"><div class="muted">Checking…</div></div>
-    </div>
-
-    <div class="card s6" style="--i:5"><div class="label">Baku noticed <button class="ghost" id="refresh">Check again</button></div><div id="recs"><div class="muted">Checking…</div></div></div>
-    <div class="card s6" style="--i:6"><div class="label">Heaviest programs</div><div id="procs"><div class="muted">Checking…</div></div></div>
-  </div>
-</section>
+  <form id="form"><textarea id="text" placeholder="Ask Baku…"></textarea><button class="btn go" id="send">Send</button></form>
+</aside>
 <div id="toast"></div>
 
 <script>
 const TOKEN = "__TOKEN__";
 const $ = id => document.getElementById(id);
+const $$ = sel => document.querySelectorAll(sel);
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-if (!calm) $("face").play().catch(() => {});  // stays on the still portrait if motion is off
 async function api(path, body) {
   const r = await fetch(path, {
     method: body ? "POST" : "GET",
@@ -344,14 +507,39 @@ function toast(text) {
   clearTimeout(toastTimer); toastTimer = setTimeout(() => $("toast").classList.remove("show"), 4500);
 }
 const level = (v, warn, bad) => v >= bad ? "bad" : v >= warn ? "warn" : "";
+const gb = mb => mb >= 1024 ? (mb / 1024).toFixed(1) + " GB" : Math.round(mb) + " MB";
+if (!calm) $$("video.face").forEach(v => v.play().catch(() => {}));
 
-// ---- drifting bubbles ---------------------------------------------------------
+// ---- pages ----------------------------------------------------------------------
+const PAGES = ["home", "performance", "controls", "health"];
+function go(page) {
+  if (!PAGES.includes(page)) page = "home";
+  for (const p of PAGES) $("page-" + p).classList.toggle("hidden", p !== page);
+  $$(".nav[data-page]").forEach(n => n.dataset.page === page ? n.setAttribute("aria-current", "page") : n.removeAttribute("aria-current"));
+  if (location.hash.slice(1) !== page) history.replaceState(null, "", "#" + page);
+  document.querySelector("main").scrollTop = 0;
+}
+$$(".nav[data-page]").forEach(n => n.onclick = () => go(n.dataset.page));
+$$("[data-go]").forEach(b => b.onclick = () => go(b.dataset.go));
+addEventListener("hashchange", () => go(location.hash.slice(1)));
+
+// ---- drawer -----------------------------------------------------------------------
+function openChat(focus = true) {
+  document.body.classList.add("chat-open");
+  if (focus) setTimeout(() => $("text").focus(), 300);
+}
+function closeChat() { document.body.classList.remove("chat-open"); }
+$("ask-top").onclick = $("nav-baku").onclick = () => openChat();
+$("close").onclick = $("scrim").onclick = closeChat;
+addEventListener("keydown", e => { if (e.key === "Escape") closeChat(); });
+
+// ---- background bubbles -------------------------------------------------------------
 (function sea() {
   if (calm) return;
   const c = $("sea"), x = c.getContext("2d");
   let w, h, last = 0;
-  const bubbles = Array.from({length: 26}, () => ({x: Math.random(), y: Math.random(), r: 1 + Math.random() * 3.2,
-                                                   v: .006 + Math.random() * .014, s: Math.random() * 6.28}));
+  const bubbles = Array.from({length: 22}, () => ({x: Math.random(), y: Math.random(), r: 1 + Math.random() * 3,
+                                                   v: .006 + Math.random() * .013, s: Math.random() * 6.28}));
   const size = () => { w = c.width = innerWidth; h = c.height = innerHeight; };
   addEventListener("resize", size); size();
   (function frame(t) {
@@ -362,120 +550,174 @@ const level = (v, warn, bad) => v >= bad ? "bad" : v >= warn ? "warn" : "";
     for (const b of bubbles) {
       b.y -= b.v * dt; b.s += dt;
       if (b.y < -.03) { b.y = 1.03; b.x = Math.random(); }
-      x.beginPath();
-      x.arc((b.x + Math.sin(b.s) * .006) * w, b.y * h, b.r, 0, 6.2832);
-      x.strokeStyle = "rgba(120, 232, 226, " + (.1 + b.r * .045) + ")"; x.lineWidth = 1; x.stroke();
+      x.beginPath(); x.arc((b.x + Math.sin(b.s) * .006) * w, b.y * h, b.r, 0, 6.2832);
+      x.strokeStyle = "rgba(120, 232, 226, " + (.08 + b.r * .04) + ")"; x.lineWidth = 1; x.stroke();
     }
   })(0);
 })();
 
-// ---- gauges -------------------------------------------------------------------
-const ARC = 2 * Math.PI * 42 * .75;
-const GAUGES = [["cpu", "Processor", "%"], ["ram", "Memory", "%"], ["gtemp", "Graphics", "°C"],
-                ["gwatt", "Graphics power", "W"], ["batt", "Battery", "%"]];
-const gauges = {};
-for (const [key, name, unit] of GAUGES) {
-  const g = el("div", "gauge none");
-  g.innerHTML = '<svg viewBox="0 0 100 92"><circle class="track" cx="50" cy="50" r="42" transform="rotate(135 50 50)" stroke-dasharray="' + ARC + ' 999"/>' +
-    '<circle class="fill" cx="50" cy="50" r="42" transform="rotate(135 50 50)" stroke-dasharray="0 999"/>' +
-    '<text class="num" x="50" y="54" text-anchor="middle">–</text><text class="unit" x="50" y="70" text-anchor="middle"></text></svg>';
-  g.querySelector(".unit").textContent = unit;
-  g.append(el("div", "name", name), el("div", "sub", ""));
-  $("vitals").append(g);
-  gauges[key] = {g, fill: g.querySelector(".fill"), num: g.querySelector(".num"), sub: g.querySelector(".sub"), shown: 0};
+// ---- ring gauges ----------------------------------------------------------------------
+const CIRC = 2 * Math.PI * 40;
+const rings = {};
+for (const id of ["g-cpu", "g-ram", "g-gpu"]) {
+  const g = $(id);
+  g.innerHTML = '<svg viewBox="0 0 100 100"><circle class="tk" cx="50" cy="50" r="40"/><circle class="fl" cx="50" cy="50" r="40" stroke-dasharray="' +
+    CIRC + '" stroke-dashoffset="' + CIRC + '"/></svg><div class="v"><span>–</span></div>';
+  rings[id] = {g, fl: g.querySelector(".fl"), v: g.querySelector(".v"), shown: 0};
 }
-function setGauge(key, value, fraction, sub, cls) {
-  const G = gauges[key];
-  G.sub.textContent = sub || "";
-  if (value == null) { G.g.className = "gauge none"; G.num.textContent = "–"; G.fill.setAttribute("stroke-dasharray", "0 999"); return; }
-  G.g.className = "gauge " + (cls || "");
-  G.fill.setAttribute("stroke-dasharray", ARC * Math.min(Math.max(fraction, 0), 1) + " 999");
-  const from = G.shown, start = performance.now();
-  G.shown = value;
-  if (calm) { G.num.textContent = Math.round(value); return; }
+function setRing(id, value, cls, unit = "%") {
+  const R = rings[id];
+  if (value == null) { R.g.className = "ring-g"; R.fl.setAttribute("stroke-dashoffset", CIRC); R.v.innerHTML = "<span>–</span>"; return; }
+  R.g.className = "ring-g " + (cls || "");
+  R.fl.setAttribute("stroke-dashoffset", CIRC * (1 - Math.min(Math.max(value, 0), 100) / 100));
+  const from = R.shown, start = performance.now(); R.shown = value;
+  const draw = n => R.v.innerHTML = "<span>" + Math.round(n) + "<small>" + unit + "</small></span>";
+  if (calm) return draw(value);
   (function tick(now) {
-    const k = Math.min((now - start) / 700, 1), e = 1 - Math.pow(1 - k, 3);
-    G.num.textContent = Math.round(from + (value - from) * e);
-    if (k < 1 && G.shown === value) requestAnimationFrame(tick);
+    const k = Math.min((now - start) / 700, 1);
+    draw(from + (value - from) * (1 - Math.pow(1 - k, 3)));
+    if (k < 1 && R.shown === value) requestAnimationFrame(tick);
   })(start);
 }
 
-function path(values) {
+// ---- live readings ------------------------------------------------------------------
+function chartPath(values) {
   const n = values.length;
   if (n < 2) return "";
   return values.map((v, i) => (i ? "L" : "M") + (300 - (n - 1 - i) * (300 / 59)).toFixed(1) + " " + (98 - v * .96).toFixed(1)).join(" ");
 }
 const speed = kbps => kbps >= 1000 ? (kbps / 1000).toFixed(1) + " Mbps" : kbps + " kbps";
+function stats(rows) {
+  return rows.filter(r => r[1] != null).map(([k, v]) => { const d = el("div", "stat"); d.append(el("span", "", k), el("b", "", v)); return d; });
+}
 
 async function loadLive() {
   let d;
   try { d = await api("/api/live"); } catch (e) { return; }
   if (d.cpu == null) return;
-  setGauge("cpu", d.cpu, d.cpu / 100, "", level(d.cpu, 75, 92));
-  setGauge("ram", d.ram, d.ram / 100, "of " + d.ram_total_gb + " GB", level(d.ram, 80, 92));
+  setRing("g-cpu", d.cpu, level(d.cpu, 75, 92));
+  $("cpu-l1").textContent = d.cpu_ghz ? d.cpu_ghz.toFixed(2) + " GHz" : "In use";
+  setRing("g-ram", d.ram, level(d.ram, 80, 92));
+  $("ram-l1").textContent = d.ram_used_gb + " / " + d.ram_total_gb + " GB";
   const g = d.gpu;
-  setGauge("gtemp", g && g.temperature_c, g ? g.temperature_c / 100 : 0,
-           g ? g.name.replace(/NVIDIA |GeForce | Laptop GPU/g, "") : "No NVIDIA card", g ? level(g.temperature_c, 78, 88) : "");
-  setGauge("gwatt", g && g.power_watts, g && g.power_watts ? g.power_watts / 150 : 0,
-           g ? (g.fan_percent != null ? "Fan " + g.fan_percent + "%" : g.load_percent != null ? g.load_percent + "% load" : "") : "", "");
+  if (g) {
+    setRing("g-gpu", g.load_percent, level(g.temperature_c || 0, 78, 88));
+    $("gpu-l1").textContent = [g.temperature_c != null && g.temperature_c + "°C", g.power_watts != null && Math.round(g.power_watts) + " W"].filter(Boolean).join("  ·  ");
+    $("gpu-l2").textContent = g.fan_percent != null ? "Fan " + g.fan_percent + "%" : g.name.replace(/NVIDIA |GeForce | Laptop GPU/g, "");
+    $("gpu-stats").replaceChildren(...stats([["Card", g.name.replace("NVIDIA ", "")], ["Temperature", g.temperature_c != null ? g.temperature_c + " °C" : null],
+      ["Power draw", g.power_watts != null ? g.power_watts + " W" : null], ["Load", g.load_percent != null ? g.load_percent + "%" : null],
+      ["Fan", g.fan_percent != null ? g.fan_percent + "%" : null], ["Memory", g.vram_total_mb ? gb(g.vram_used_mb) + " of " + gb(g.vram_total_mb) : null]]));
+  } else {
+    setRing("g-gpu", null); $("gpu-l1").textContent = "No NVIDIA card found";
+    $("gpu-stats").replaceChildren(el("div", "muted", "This PC has no NVIDIA graphics card, so there is nothing to show here."));
+  }
   const b = d.battery;
-  setGauge("batt", b && b.has_battery ? b.percent : null, b && b.has_battery ? b.percent / 100 : 0,
-           b && b.has_battery ? (b.plugged_in ? "Charging" : b.minutes_left ? b.minutes_left + " min left" : "On battery") : "No battery",
-           b && b.has_battery && !b.plugged_in ? (b.percent <= 15 ? "bad" : b.percent <= 30 ? "warn" : "") : "");
-  const cpu = path(d.history.cpu);
+  $("p-batt").classList.toggle("hidden", !(b && b.has_battery));
+  if (b && b.has_battery) $("p-batt-v").textContent = b.percent + "%" + (b.plugged_in ? " · charging" : b.minutes_left ? " · " + Math.floor(b.minutes_left / 60) + "h " + b.minutes_left % 60 + "m" : "");
+  const cpu = chartPath(d.history.cpu);
   $("line-cpu").setAttribute("d", cpu);
   $("area-cpu").setAttribute("d", cpu ? cpu + " L300 100 L" + (300 - (d.history.cpu.length - 1) * (300 / 59)).toFixed(1) + " 100 Z" : "");
-  $("line-ram").setAttribute("d", path(d.history.ram));
+  $("line-ram").setAttribute("d", chartPath(d.history.ram));
   $("l-cpu").textContent = Math.round(d.cpu) + "%"; $("l-ram").textContent = Math.round(d.ram) + "%";
   $("l-down").textContent = speed(d.net.down_kbps); $("l-up").textContent = speed(d.net.up_kbps);
 }
 
-// ---- controls -----------------------------------------------------------------
-const ICONS = {
+// ---- controls ---------------------------------------------------------------------------
+const ICON = {
   wifi: '<path d="M2.5 9a15 15 0 0 1 19 0M5.8 12.6a10 10 0 0 1 12.4 0M9 16a5 5 0 0 1 6 0"/><circle cx="12" cy="19.3" r=".9" fill="currentColor"/>',
   bluetooth: '<path d="M7 7.5l10 9-5 4.5V3l5 4.5-10 9"/>',
   camera: '<path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h8A2.5 2.5 0 0 1 16 8.5v7a2.5 2.5 0 0 1-2.5 2.5h-8A2.5 2.5 0 0 1 3 15.5zM16 10.5l5-3v9l-5-3"/>',
   microphone: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/>',
+  quiet: '<path d="M18 14.5A7 7 0 0 1 9.5 6a7 7 0 1 0 8.5 8.5z"/>',
+  balanced: '<path d="M12 4v16M5 8h14M5 8l-2.5 6a3 3 0 0 0 5 0zM19 8l-2.5 6a3 3 0 0 0 5 0zM8 20h8"/>',
+  performance: '<path d="M13 3 5 13.5h6L10 21l8-10.5h-6z"/>',
+  custom: '<path d="M5 6h9M18 6h1M5 12h3M12 12h7M5 18h11M20 18h-1"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
 };
+const icon = (k, cls = "i") => '<svg class="' + cls + '" viewBox="0 0 24 24">' + ICON[k] + '</svg>';
 const SWITCHES = [["wifi", "Wi-Fi"], ["bluetooth", "Bluetooth"], ["camera", "Camera"], ["microphone", "Microphone"]];
-const MODE_HINTS = {efficiency: "Coolest and quietest. Best on battery.", balanced: "Windows decides, moment to moment.",
-                    performance: "Fastest. Runs hotter and louder.", custom: "Set by another app on this PC."};
-const tiles = {};
-for (const [key, name] of SWITCHES) {
-  const t = el("button", "tile na");
-  t.innerHTML = '<div class="rowx"><svg viewBox="0 0 24 24">' + ICONS[key] + '</svg><div class="knob"></div></div>';
-  const txt = el("div"); txt.append(el("div", "t", name), el("div", "s", "…")); t.append(txt);
-  t.disabled = true;
-  t.onclick = () => change(key, !t.classList.contains("on"), t);
-  $("switches").append(t); tiles[key] = t;
+const MODES = {
+  quiet: {api: "efficiency", name: "Quiet", hint: "Coolest and quietest. Best on battery.",
+          desc: "Windows favours low power over speed.", list: ["Fans stay calm and the laptop runs cooler", "Longest battery life", "Heavy apps and games run slower"]},
+  balanced: {api: "balanced", name: "Balanced", hint: "Windows balances speed and power, moment to moment.",
+             desc: "The everyday default.", list: ["Full speed when you need it", "Saves power when idle", "Fans react to what you're doing"]},
+  performance: {api: "performance", name: "Performance", hint: "Fastest. Runs hotter and louder.",
+                desc: "Windows favours speed over power.", list: ["Best for games and heavy work", "More heat and fan noise", "Shorter battery life"]},
+  custom: {name: "Custom", hint: "Your own processor limit is set.",
+           desc: "Balanced mode with your own processor power limit.", list: ["Set the limit in Custom tuning", "Lower limits run cooler and quieter", "Pick any preset to remove it"]},
+};
+const ORDER = ["quiet", "balanced", "performance", "custom"];
+let ctl = null, dragging = false;
+
+for (const bar of $$("[data-modes]")) {
+  bar.innerHTML = '<div class="thumb"></div>' + ORDER.map(m => '<button data-m="' + m + '">' + icon(m) + '<span>' + MODES[m].name + '</span></button>').join("");
+  bar.addEventListener("click", e => { const b = e.target.closest("button"); if (b) pickMode(b.dataset.m); });
 }
-let dragging = false;
-function range(input, out, suffix) {
-  const paint = () => { input.style.setProperty("--p", (input.value - input.min) / (input.max - input.min) * 100 + "%"); out.textContent = input.value + suffix; };
+async function pickMode(m) {
+  if (!ctl) return;
+  if (m === "custom") {
+    go("performance");
+    const card = $("custom-card");
+    card.classList.remove("flash"); void card.offsetWidth; card.classList.add("flash");
+    $("cpu-limit").focus();
+    return;
+  }
+  await change("power_mode", MODES[m].api);
+  if (ctl.cpu_limit.available && ctl.cpu_limit.percent < 100) await change("cpu_limit", 100);
+}
+function currentMode(c) {
+  if (c.cpu_limit.available && c.cpu_limit.percent < 100) return "custom";
+  return {efficiency: "quiet", balanced: "balanced", performance: "performance"}[c.power_mode.mode] || "custom";
+}
+
+const rows = {}, tiles = {};
+for (const [key, name] of SWITCHES) {
+  const r = el("button", "sw-row na");
+  r.innerHTML = '<span class="ico">' + icon(key) + '</span><span class="nm"><div>' + name + '</div><div>…</div></span><span class="knob"></span>';
+  r.onclick = () => change(key, !r.classList.contains("on"), [r, tiles[key]]);
+  $("sw-rows").append(r); rows[key] = r;
+  const t = el("button", "tile na");
+  t.innerHTML = '<div class="top">' + icon(key) + '<span class="knob"></span></div><div><div class="t">' + name + '</div><div class="s">…</div></div>';
+  t.onclick = () => change(key, !t.classList.contains("on"), [r, t]);
+  $("tiles").append(t); tiles[key] = t;
+}
+function range(input, out) {
+  const paint = () => { input.style.setProperty("--p", (input.value - input.min) / (input.max - input.min) * 100 + "%"); out.textContent = input.value + "%"; };
   input.addEventListener("input", () => { dragging = true; paint(); });
   return paint;
 }
-const paintCpu = range($("cpu-limit"), $("cpu-val"), "%"), paintBri = range($("brightness"), $("bri-val"), "%");
+const paintCpu = range($("cpu-limit"), $("cpu-val")), paintBri = range($("brightness"), $("bri-val"));
 $("cpu-limit").addEventListener("change", e => { dragging = false; change("cpu_limit", +e.target.value); });
 $("brightness").addEventListener("change", e => { dragging = false; change("brightness", +e.target.value); });
-$("mode").addEventListener("click", e => { if (e.target.dataset.mode) change("power_mode", e.target.dataset.mode); });
 
 function showControls(c) {
+  ctl = c;
   for (const [key] of SWITCHES) {
-    const t = tiles[key], s = c[key];
-    t.className = "tile " + (!s.available ? "na" : s.on ? "on" : "");
-    t.disabled = !s.available; t.title = s.available ? "" : s.note || "";
-    t.setAttribute("aria-pressed", !!s.on);
-    const privacy = key === "camera" || key === "microphone";
-    t.querySelector(".s").textContent = !s.available ? "Not available" : s.on ? (privacy ? "Apps can use it" : "On") : (privacy ? "Blocked for apps" : "Off");
+    const s = c[key], privacy = key === "camera" || key === "microphone";
+    const text = !s.available ? "Not available" : s.on ? (privacy ? "Apps can use it" : "On") : (privacy ? "Blocked for apps" : "Off");
+    for (const node of [rows[key], tiles[key]]) {
+      node.classList.remove("wait", "on", "na");
+      if (!s.available) node.classList.add("na"); else if (s.on) node.classList.add("on");
+      node.disabled = !s.available; node.title = s.available ? "" : s.note || "";
+      node.setAttribute("aria-pressed", !!s.on);
+    }
+    rows[key].querySelector(".nm div:last-child").textContent = text;
+    tiles[key].querySelector(".s").textContent = text;
   }
-  const m = c.power_mode, seg = $("mode"), order = ["efficiency", "balanced", "performance"];
-  seg.classList.toggle("na", !m.available);
-  seg.querySelectorAll("button").forEach(b => { b.disabled = !m.available; b.classList.toggle("sel", m.available && b.dataset.mode === m.mode); });
-  const at = order.indexOf(m.mode);
-  seg.querySelector(".thumb").style.opacity = at < 0 ? 0 : 1;
-  if (at >= 0) seg.querySelector(".thumb").style.transform = "translateX(" + at * 100 + "%)";
-  $("mode-hint").textContent = m.available ? MODE_HINTS[m.mode] || "" : m.note || "Not available on this PC.";
+  const mode = currentMode(c), at = ORDER.indexOf(mode), info = MODES[mode];
+  for (const bar of $$("[data-modes]")) {
+    bar.classList.toggle("na", !c.power_mode.available && !c.cpu_limit.available);
+    bar.querySelectorAll("button").forEach(b => {
+      b.classList.toggle("sel", b.dataset.m === mode);
+      b.disabled = b.dataset.m === "custom" ? !c.cpu_limit.available : !c.power_mode.available;
+    });
+    bar.querySelector(".thumb").style.transform = "translateX(" + at * 100 + "%)";
+  }
+  const hint = !c.power_mode.available ? (c.power_mode.note || "Power modes aren't available on this PC.") : info.hint;
+  $$("[data-mode-hint]").forEach(h => h.textContent = hint);
+  $("mode-badge").innerHTML = icon(mode);
+  $("mode-title").textContent = info.name + " mode";
+  $("mode-desc").textContent = info.desc;
+  $("mode-list").replaceChildren(...info.list.map(t => el("li", "", t)));
   if (!dragging) {
     const l = c.cpu_limit; $("cpu-limit").disabled = !l.available;
     if (l.available) { $("cpu-limit").value = l.percent; paintCpu(); } else $("cpu-val").textContent = "n/a";
@@ -485,47 +727,62 @@ function showControls(c) {
   }
 }
 async function loadControls() { try { showControls(await api("/api/controls")); } catch (e) {} }
-async function change(name, value, tile) {
-  if (tile) { tile.classList.add("wait"); tile.classList.toggle("on", value); }
+async function change(name, value, nodes) {
+  for (const n of nodes || []) { n.classList.add("wait"); n.classList.toggle("on", value); }
   try { showControls(await api("/api/control", {name, value})); }
   catch (e) { toast("Couldn't change that: " + e.message); loadControls(); }
 }
 
-// ---- slower health readings -----------------------------------------------------
+// ---- slower health readings ----------------------------------------------------------
 function rowbar(name, detail, percent, cls) {
   const r = el("div", "rowbar"), kv = el("div", "kv"), bar = el("div", "bar"), fill = el("i", cls || "");
   kv.append(el("span", "", name), el("span", "", detail)); bar.append(fill); r.append(kv, bar);
   requestAnimationFrame(() => requestAnimationFrame(() => fill.style.width = Math.min(Math.max(percent, 2), 100) + "%"));
   return r;
 }
+function greet() {
+  const h = new Date().getHours();
+  $("greet").textContent = h < 5 ? "Up late?" : h < 12 ? "Good morning." : h < 18 ? "Good afternoon." : "Good evening.";
+}
 async function loadHealth() {
   $("refresh").disabled = true;
   try {
     const d = await api("/api/health"), h = d.health;
     if (!h.error) {
-      $("drives").replaceChildren(...h.disks.map(k => rowbar("Drive " + k.drive, k.free_gb + " GB free of " + k.total_gb, k.percent_used, level(k.percent_used, 80, 90))));
+      $("drives").replaceChildren(...h.disks.map(k => rowbar("Drive " + k.drive, k.free_gb + " GB free of " + k.total_gb + " GB", k.percent_used, level(k.percent_used, 80, 90))));
       const top = Math.max(...h.top_by_ram.map(p => p.ram_mb), 1);
-      $("procs").replaceChildren(...h.top_by_ram.map(p => rowbar(p.name, p.ram_mb >= 1024 ? (p.ram_mb / 1024).toFixed(1) + " GB" : p.ram_mb + " MB", p.ram_mb / top * 100)));
+      $("procs").replaceChildren(...h.top_by_ram.map(p => rowbar(p.name, gb(p.ram_mb), p.ram_mb / top * 100)));
+      const days = Math.floor(h.uptime_hours / 24);
+      $("pc-stats").replaceChildren(...stats([["Memory", h.ram_total_gb + " GB"], ["Memory in use", h.ram_used_percent + "%"],
+        ["On for", days ? days + " days" : Math.round(h.uptime_hours) + " hours"],
+        ["Battery", d.battery && d.battery.has_battery ? d.battery.percent + "%" + (d.battery.plugged_in ? ", charging" : "") : "None"]]));
     }
     const list = Array.isArray(d.recommendations) ? d.recommendations : [];
+    const sum = $("summary"); sum.replaceChildren(el("i", "d"));
+    sum.classList.toggle("warn", list.length > 0);
     if (!list.length) {
+      sum.append(el("span", "", "Everything looks calm. Nothing needs your attention."));
       const c = el("div", "calm"); c.append(el("i"), el("span", "", "All calm. Nothing needs your attention."));
       $("recs").replaceChildren(c);
-    } else $("recs").replaceChildren(...list.map(r => {
-      const c = el("div", "rec"); c.append(el("p", "", r.problem), el("div", "do", r.recommendation));
-      if (r.fix_tool) {
-        const b = el("button", "btn", "Ask Baku to fix this");
-        b.onclick = () => send("You found this problem: " + r.problem + " Please fix it: " + r.recommendation);
-        c.append(b);
-      }
-      return c;
-    }));
+    } else {
+      sum.append(el("span", "", list.length === 1 ? "One thing could use your attention." : list.length + " things could use your attention."));
+      const a = el("a", "", "See what"); a.onclick = () => go("health"); sum.append(a);
+      $("recs").replaceChildren(...list.map(r => {
+        const c = el("div", "rec"); c.append(el("p", "", r.problem), el("div", "do", r.recommendation));
+        if (r.fix_tool) {
+          const b = el("button", "btn sm", "Ask Baku to fix this");
+          b.onclick = () => ask("You found this problem: " + r.problem + " Please fix it: " + r.recommendation);
+          c.append(b);
+        }
+        return c;
+      }));
+    }
   } catch (e) { $("recs").replaceChildren(el("div", "muted", "Could not read PC health.")); }
   finally { $("refresh").disabled = false; }
 }
 $("refresh").onclick = loadHealth;
 
-// ---- chat ---------------------------------------------------------------------
+// ---- chat -------------------------------------------------------------------------------
 let seen = 0, busy = false, pendingId = null, polling = false, ready = false;
 const TOOL_NOTES = {
   system_health: "checking this PC's health", health_recommendations: "looking for problems",
@@ -548,15 +805,16 @@ function mood() {
   document.body.classList.toggle("thinking", busy && !pendingId);
   document.body.classList.toggle("asking", !!pendingId);
   document.body.classList.toggle("ready", ready);
+  $("nav-dot").classList.toggle("hidden", !pendingId);
   $("mood").textContent = pendingId ? "Waiting for your OK" : busy ? "Thinking…" : ready ? "Ready · on this PC only" : "Not ready yet";
   $("send").disabled = busy || !ready;
-  document.querySelectorAll("#chips button").forEach(c => c.disabled = busy || !ready);
+  $$("#chips button").forEach(c => c.disabled = busy || !ready);
 }
 function show(m) {
   $("hello")?.remove();
   const log = $("log");
   if (m.role === "tool") {
-    log.append(el("div", "note", "Baku is " + (TOOL_NOTES[m.text] || m.text)));
+    log.append(el("div", "tnote", "Baku is " + (TOOL_NOTES[m.text] || m.text)));
     if (CONTROL_TOOLS.includes(m.text)) setTimeout(loadControls, 1500);
   } else log.append(el("div", "msg " + m.role, m.text));
   log.scrollTop = log.scrollHeight;
@@ -572,6 +830,7 @@ async function poll() {
       if (p && p.id !== pendingId) {
         pendingId = p.id; $("confirm-what").textContent = p.summary;
         $("confirm").style.display = "block"; $("allow").disabled = $("deny").disabled = false;
+        openChat(false);
       } else if (!p && pendingId) { pendingId = null; $("confirm").style.display = "none"; loadControls(); }
       mood();
       if (s.busy) await new Promise(r => setTimeout(r, 400));
@@ -580,18 +839,22 @@ async function poll() {
 }
 async function send(text) {
   text = text.trim();
-  if (!text || busy || !ready) return;
+  if (!text || busy) return;
+  if (!ready) { openChat(); return toast("Baku isn't ready yet. The setup steps are in the chat panel."); }
   $("text").value = ""; busy = true; mood();
   try { await api("/api/chat", {text}); } catch (e) { toast(e.message); }
   poll();
 }
+function ask(text) { openChat(false); send(text); }
 async function decide(allow) {
   $("allow").disabled = $("deny").disabled = true;
   try { await api("/api/confirm", {id: pendingId, allow}); } catch (e) {}
 }
 $("form").addEventListener("submit", e => { e.preventDefault(); send($("text").value); });
 $("text").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send($("text").value); } });
+$("hero-form").addEventListener("submit", e => { e.preventDefault(); const t = $("hero-text").value; if (t.trim()) { $("hero-text").value = ""; ask(t); } });
 $("chips").addEventListener("click", e => { if (e.target.tagName === "BUTTON") send(e.target.textContent); });
+$$("[data-ask]").forEach(b => b.onclick = () => ask(b.dataset.ask));
 $("allow").onclick = () => decide(true);
 $("deny").onclick = () => decide(false);
 $("reset").onclick = async () => { try { await api("/api/reset", {}); seen = 0; $("log").replaceChildren(); } catch (e) {} };
@@ -600,22 +863,24 @@ async function loadStatus() {
   let s;
   try { s = await api("/api/status"); } catch (e) { return setTimeout(loadStatus, 5000); }
   ready = s.ollama_running && s.model_installed;
-  $("p-ollama").classList.toggle("ok", s.ollama_running);
-  $("p-model").classList.toggle("ok", s.model_installed);
-  $("p-model-name").textContent = s.model;
-  $("where").textContent = (s.tier === "gpu" ? "Graphics tier" : "Processor tier") + " · " + s.ram_gb + " GB memory · v" + s.version;
+  $("device").textContent = s.device || "This PC";
+  $("where").textContent = "Baku Control Center · " + (s.tier === "gpu" ? "Graphics tier" : "Processor tier") + " · v" + s.version;
+  $("p-model").classList.toggle("ok", ready);
+  $("p-model-v").textContent = ready ? "Baku ready · " + s.model : !s.ollama_running ? "Ollama not running" : "Model not installed";
   const b = $("banner");
   b.style.display = ready ? "none" : "block"; b.replaceChildren();
-  if (!s.ollama_running) b.append("I need Ollama to think. Install it from ollama.com and start it; I'll notice. The controls work without it.");
+  if (!s.ollama_running) b.append("I need Ollama to think. Install it from ollama.com and start it; I'll notice. The rest of the Control Center works without it.");
   else if (!s.model_installed) { b.append("One more step. In a terminal, run "); b.append(el("code", "", "ollama pull " + s.model)); b.append(" and I'll notice when it finishes."); }
   mood();
   if (!ready) setTimeout(loadStatus, 5000);
 }
 
+go(location.hash.slice(1) || "home"); greet();
 loadStatus(); loadControls(); loadLive(); loadHealth(); poll();
 setInterval(loadLive, 2000);
 setInterval(loadControls, 20000);
 setInterval(loadHealth, 60000);
+setInterval(greet, 600000);
 </script>
 </body>
 </html>

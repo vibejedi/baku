@@ -6,6 +6,7 @@ runs on both test devices without code changes.
 from __future__ import annotations
 
 import os
+import platform
 import shutil
 import subprocess
 import sys
@@ -82,3 +83,30 @@ def ollama_url() -> str:
 
 def ram_gb() -> float:
     return round(psutil.virtual_memory().total / 1024**3, 1)
+
+
+JUNK_NAMES = {"", "to be filled by o.e.m.", "system product name", "default string", "not applicable"}
+
+
+def device_name() -> str:
+    """The laptop's model name as its maker reports it, e.g. 'Legion 5 15AHP11'."""
+    if sys.platform == "win32":
+        try:
+            import winreg
+            with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"HARDWARE\DESCRIPTION\System\BIOS") as k:
+                def read(name: str) -> str:
+                    try:
+                        return str(winreg.QueryValueEx(k, name)[0]).strip()
+                    except OSError:
+                        return ""
+                vendor, model, version = (read("SystemManufacturer"), read("SystemProductName"),
+                                          read("SystemVersion"))
+            if vendor.lower() == "lenovo" and version.lower() not in JUNK_NAMES:
+                model = version  # Lenovo puts a part number in the product name
+            if model.lower() not in JUNK_NAMES:
+                if vendor.lower() in JUNK_NAMES or vendor.split()[0].lower() in model.lower():
+                    return model
+                return f"{vendor.split()[0].title()} {model}"
+        except OSError:
+            pass
+    return os.environ.get("BAKU_DEVICE_NAME") or platform.node() or "This PC"
