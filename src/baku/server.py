@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 import secrets
 import threading
 import time
@@ -20,6 +21,7 @@ import psutil
 from .tools import Tool, controls, diagnostics, files
 
 WEB = Path(__file__).parent / "web"
+MEDIA = {"/baku.png": "image/png", "/baku.mp4": "video/mp4", "/baku.webm": "video/webm"}
 CONFIRM_TIMEOUT = 300  # seconds to wait for the owner before treating it as a no
 
 
@@ -218,6 +220,30 @@ def make_handler(session: Session, token: str, sampler: LiveSampler):
             self.end_headers()
             self.wfile.write(body)
 
+        def _media(self, file: Path, ctype: str) -> None:
+            # Browsers loop a video by asking for byte ranges, so honour them.
+            data = file.read_bytes()
+            m = re.fullmatch(r"bytes=(\d*)-(\d*)", self.headers.get("Range") or "")
+            if not m or not (m.group(1) or m.group(2)):
+                return self._send(200, data, ctype)
+            if m.group(1):
+                start, end = int(m.group(1)), int(m.group(2) or len(data) - 1)
+            else:
+                start, end = max(len(data) - int(m.group(2)), 0), len(data) - 1
+            end = min(end, len(data) - 1)
+            if start > end:
+                self.send_response(416)
+                self.send_header("Content-Range", f"bytes */{len(data)}")
+                self.end_headers()
+                return
+            self.send_response(206)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Range", f"bytes {start}-{end}/{len(data)}")
+            self.send_header("Accept-Ranges", "bytes")
+            self.send_header("Content-Length", str(end - start + 1))
+            self.end_headers()
+            self.wfile.write(data[start:end + 1])
+
         def _json(self, data, code: int = 200) -> None:
             self._send(code, json.dumps(data, default=str).encode(), "application/json")
 
@@ -237,8 +263,8 @@ def make_handler(session: Session, token: str, sampler: LiveSampler):
             if path == "/":
                 page = (WEB / "index.html").read_text(encoding="utf-8").replace("__TOKEN__", token)
                 return self._send(200, page.encode(), "text/html; charset=utf-8")
-            if path == "/baku.png":
-                return self._send(200, (WEB / "baku.png").read_bytes(), "image/png")
+            if path in MEDIA:
+                return self._media(WEB / path[1:], MEDIA[path])
             if not self._authorised():
                 return self._json({"error": "forbidden"}, 403)
             if path == "/api/status":

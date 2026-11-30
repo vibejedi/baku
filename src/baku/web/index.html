@@ -31,8 +31,8 @@
           border-right: 1px solid var(--line); background: linear-gradient(180deg, rgba(8, 24, 30, .9), rgba(4, 12, 16, .94)); }
   .hero { display: flex; align-items: center; gap: 16px; padding: 20px 20px 16px; }
   .orb { position: relative; width: 92px; height: 92px; flex: none; }
-  .orb img { position: absolute; inset: 9px; width: 74px; height: 74px; border-radius: 50%;
-             animation: bob 5s ease-in-out infinite; }
+  .orb video { position: absolute; inset: 7px; width: 78px; height: 78px; border-radius: 50%;
+               object-fit: cover; background: #061014; }
   .orb .ring { position: absolute; inset: 0; border-radius: 50%;
                background: conic-gradient(from 0deg, transparent 0 55%, var(--teal) 78%, var(--mint) 92%, transparent 100%);
                -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px));
@@ -238,7 +238,7 @@
 
 <section id="baku">
   <div class="hero">
-    <div class="orb"><div class="ring"></div><div class="ping"></div><div class="ping"></div><img src="/baku.png" alt=""></div>
+    <div class="orb"><div class="ring"></div><div class="ping"></div><div class="ping"></div><video id="face" poster="/baku.png" muted loop playsinline preload="auto" aria-hidden="true"><source src="/baku.webm" type="video/webm"><source src="/baku.mp4" type="video/mp4"></video></div>
     <div><h1>BAKU</h1><div class="mood"><i></i><span id="mood">Waking up…</span></div></div>
     <button class="ghost" id="reset" title="Start a new conversation">New chat</button>
   </div>
@@ -321,6 +321,7 @@
 const TOKEN = "__TOKEN__";
 const $ = id => document.getElementById(id);
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+if (!calm) $("face").play().catch(() => {});  // stays on the still portrait if motion is off
 async function api(path, body) {
   const r = await fetch(path, {
     method: body ? "POST" : "GET",

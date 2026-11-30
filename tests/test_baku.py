@@ -444,3 +444,14 @@ def test_windows_cpu_limit_round_trip():
         assert win._cpu_limit()["percent"] == 85
     finally:
         win.set("cpu_limit", before["percent"])
+
+
+def test_app_serves_the_mascot_loop_with_byte_ranges(app):
+    c = app([])
+    for name, kind in (("baku.png", "image/png"), ("baku.mp4", "video/mp4"), ("baku.webm", "video/webm")):
+        with urllib.request.urlopen(c.url + name, timeout=10) as r:
+            assert r.status == 200 and r.headers["Content-Type"] == kind and len(r.read()) > 1000
+    req = urllib.request.Request(c.url + "baku.mp4", headers={"Range": "bytes=10-19"})
+    with urllib.request.urlopen(req, timeout=10) as r:
+        assert r.status == 206 and len(r.read()) == 10
+        assert r.headers["Content-Range"].startswith("bytes 10-19/")
