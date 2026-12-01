@@ -13,7 +13,7 @@ const HELP = `naga-node <command>
   init       Create this laptop's wallet and show the recovery phrase once
   status     Show where this laptop stands on peaqOS
   preview    Quote the bond for activating this laptop. Sends nothing
-  activate   Activate this laptop on peaqOS (one transaction, asks first)
+  activate   Activate this laptop on peaqOS (asks first)
   on         Turn Naga Node on: opt in and start the heartbeat (stays running)
   off        Turn Naga Node off: stop and opt out
   phrase     Show the recovery phrase again

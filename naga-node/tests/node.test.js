@@ -83,7 +83,7 @@ test('activation: refuses without funds, sends once, never twice', async () => {
   const chain = world(); const sdk = fakeSdk(chain);
   const node = new NagaNode({ cfg: cfg({ operator: '0x1111111111111111111111111111111111111111' }), sdk });
   node.setup('correct horse', PHRASE); machineAnchor('NAGA-SN-0002');
-  await assert.rejects(node.activate(), /needs 0\.85 more PEAQ/);
+  await assert.rejects(node.activate(), /needs 0\.95 more PEAQ/);
   assert.ok(!sdk.calls.some((c) => c[0] === 'activate'), 'nothing was sent');
 
   chain.balance = 10n ** 18n;

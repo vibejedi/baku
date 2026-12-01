@@ -44,7 +44,7 @@ export class Peaq {
   /** Quote the bond without signing anything. */
   async preview(privateKey, params) {
     const p = await this.client(privateKey).previewMachineActivation(params);
-    const gasMargin = 50_000_000_000_000_000n;                    // 0.05 PEAQ, the margin peaq's CLI keeps for gas
+    const gasMargin = 150_000_000_000_000_000n;                   // 0.15 PEAQ: an activation with Naga's DID document needs about 0.09 on mainnet, plus the approval
     const needed = p.netPeaqAmount + gasMargin;
     return {
       machineId: p.machineId.toString(), tier: TIERS[p.tier], controller: p.controller,
@@ -54,7 +54,7 @@ export class Peaq {
     };
   }
 
-  /** One transaction: mints the machine NFT, stores the DID document and bonds PEAQ. Never call it twice. */
+  /** Mints the machine NFT, stores the DID document and bonds PEAQ. A new wallet first sends an approval for the bond. Never call it twice. */
   async activate(privateKey, params, expectedMachineId, netWei) {
     const r = await this.client(privateKey).activateMachine(Object.assign({}, params, {
       expectedMachineId,

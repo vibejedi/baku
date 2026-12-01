@@ -180,12 +180,12 @@ $('b-switch').onclick = () => act(() => api(state.switch === 'on' && state.heart
 $('b-quote').onclick = () => act(async () => {
   const q = await api('/api/preview', {});
   $('quote').hidden = false;
-  $('quote').innerHTML = '<dl>' + [['Bond for one year, ' + q.tier + ' tier', q.bond + ' PEAQ'], ['Gas margin', '0.05 PEAQ'], ['In this laptop\'s wallet', q.balance + ' PEAQ'],
+  $('quote').innerHTML = '<dl>' + [['Bond for one year, ' + q.tier + ' tier', q.bond + ' PEAQ'], ['Gas margin', '0.15 PEAQ'], ['In this laptop\'s wallet', q.balance + ' PEAQ'],
     q.ready ? ['Ready', 'The wallet covers the bond and gas'] : ['Still needed', q.shortfall + ' PEAQ, sent on peaq to ' + state.addresses.peaq]]
     .map(([k, v]) => '<div><dt>' + esc(k) + '</dt><dd>' + esc(v) + '</dd></div>').join('') + '</dl>';
   $('b-activate').hidden = !q.ready;
 }, 'Asking peaq for the bond.');
-$('b-activate').onclick = () => { if (!confirm('Bond the PEAQ and activate this laptop? The bond cannot be withdrawn.')) return; act(() => api('/api/activate', { confirm: true }), 'Sending one transaction. This can take a minute. Do not close Naga Node.'); };
+$('b-activate').onclick = () => { if (!confirm('Bond the PEAQ and activate this laptop? The bond cannot be withdrawn.')) return; act(() => api('/api/activate', { confirm: true }), 'Sending the activation. This can take a minute. Do not close Naga Node.'); };
 $('b-phrase').onclick = () => { const p = prompt('Passphrase'); if (!p) return; act(async () => { const r = await api('/api/phrase', { passphrase: p }); $('words').innerHTML = r.mnemonic.split(' ').map((w) => '<li>' + esc(w) + '</li>').join(''); showingPhrase = true; }); };
 
 load(); setInterval(() => { if (!busy && !showingPhrase) load(); }, 5000);
