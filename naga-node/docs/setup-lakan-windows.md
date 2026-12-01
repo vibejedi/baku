@@ -32,8 +32,8 @@ Nothing here has run on Windows yet: this guide is also that first test. Send a 
 
 ```powershell
 cd $HOME
-git clone https://github.com/vibejedi/naga-depin-baku
-cd naga-depin-baku\naga-node
+git clone https://github.com/vibejedi/naga-DePIN-Baku
+cd naga-DePIN-Baku\naga-node
 npm install
 npm test
 ```
@@ -95,7 +95,7 @@ account. Use a separate email for each network. Never type a recovery phrase int
 installs Docker Desktop and needs virtualization switched on; follow io.net's own Windows guide. Honeygain, Grass and
 Teneo send other people's traffic through your connection: use your home internet, and check your provider's terms.
 
-**Run** with three PowerShell windows in `naga-depin-baku\naga-node`:
+**Run** with three PowerShell windows in `naga-DePIN-Baku\naga-node`:
 
 ```powershell
 # Window 1: keep open the whole week. It counts the time and reads the GPU every minute.

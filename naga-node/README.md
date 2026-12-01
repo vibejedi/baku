@@ -6,7 +6,7 @@ The app that runs on a Naga laptop and puts it on peaqOS. Version 0.1 is a proto
 wallet, quotes and sends the peaqOS activation, turns the node on and off, and reports the laptop online.
 It connects no paid work yet, so a laptop running it earns nothing today.
 
-It lives in this repository (`vibejedi/naga-depin-baku`) beside Baku, apart from the naga.industries website.
+It lives in this repository (`vibejedi/naga-DePIN-Baku`) beside Baku, apart from the naga.industries website.
 
 ## Run it
 
