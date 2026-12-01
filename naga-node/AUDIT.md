@@ -1,0 +1,156 @@
+# Naga Node: audit brief
+
+For the developer auditing this folder. Written 1 December 2026. Everything Naga Node needs is in `naga-node/`:
+it imports nothing from the rest of the repository, and the rest of the repository (the naga.industries website)
+does not import it.
+
+## What it is, and where it stands
+
+Naga Node is the app that puts a Naga laptop or mini PC on peaqOS (peaq's machine identity layer), lets the owner
+switch paid work on and off, and reports the machine's work to Naga so Naga can pay Machine Rewards in USDC.
+
+It is a prototype:
+
+- No machine has been activated on peaq mainnet yet. Read-only calls against mainnet have been made (quote,
+  machine lookup, opt-in status, heartbeat service).
+- No money moves. Nothing sends USDC; the operator service only produces a payout sheet.
+- No paid work is connected. No bandwidth or compute network is integrated; `src/trial.js` only measures the
+  networks' own apps running beside it.
+- The test suite passes on Linux and on Windows 11 (a LAKAN with an RTX 4060 Laptop GPU, 1 December 2026). The
+  dashboard, a wallet and activation have not been run on Windows yet.
+
+## Layout
+
+| Path | What it holds |
+|---|---|
+| `bin/naga-node.js` | The command line: `run`, `init`, `status`, `preview`, `activate`, `on`, `off`, `phrase`, `trial ...` |
+| `src/agent.js` | `NagaNode`, the engine: wallet, activation, the on/off switch, heartbeat, work log, reporting to the operator |
+| `src/vault.js` | Wallet: BIP-39 phrase, key derivation, encryption at rest |
+| `src/anchor.js` | The machine anchor (hashed serial) and machine ID |
+| `src/peaq.js` | Every call to peaq, through `@peaqos/peaq-os-sdk` 0.12.0 |
+| `src/report.js` | The signed messages a machine sends to the operator |
+| `src/server.js` | The local dashboard's HTTP server |
+| `src/trial.js` | The DePIN trial: timekeeping, GPU sampling, earnings report |
+| `src/config.js` | Settings and the data folder (`~/.naga-node`, or `NAGA_NODE_HOME`) |
+| `ui/index.html` | The dashboard page |
+| `operator/server.js` | Naga's operator service: enrollment, daily reports, payout sheet |
+| `operator/rewards.js` | The Machine Rewards calculation |
+| `operator/validate.js` | Shape checks on what machines send |
+| `tests/` | `node --test`; no network needed (peaq and the GPU are stand-ins) |
+| `docs/setup-lakan-windows.md` | Setup on a Windows laptop |
+| `README.md` | What works, what was checked against peaq mainnet, what peaq's docs change about the plan |
+
+## Run it
+
+Node.js 22 or newer.
+
+```bash
+cd naga-node
+npm ci
+npm test                      # 13 tests
+npm start                     # dashboard on http://127.0.0.1:4747
+NAGA_OPERATOR_ADMIN_TOKEN=<24+ chars> npm run operator     # operator service on :4848
+```
+
+Point `NAGA_NODE_HOME` at an empty folder to keep test runs away from a real wallet.
+
+## The parts that hold secrets or move value
+
+### 1. The wallet (`src/vault.js`)
+
+- One 12-word BIP-39 phrase. peaq key: `m/44'/60'/0'/0/0` (viem). Solana key: `m/44'/501'/0'/0'`, derived by our own
+  SLIP-0010 code. A test pins both addresses for the standard BIP-39 test phrase; those addresses were matched
+  once against peaq's own wallet library (Open Wallet Standard) on 14 November 2026.
+- At rest: scrypt (N = 2^15, r = 8, p = 1) to a 32-byte key, AES-256-GCM, random salt and IV, file mode 0600.
+  The phrase is the plaintext; no key is stored in the clear.
+- While unlocked, the phrase-derived keys are held in process memory. Locking drops the reference; nothing zeroes it.
+- `createVault` refuses to overwrite an existing wallet.
+
+### 2. The local dashboard (`src/server.js`)
+
+- Binds 127.0.0.1 only. Every request must carry a `Host` of `127.0.0.1:<port>` or `localhost:<port>` (DNS rebinding).
+- Every POST must carry a per-process random token that only the served page contains (cross-site requests).
+- `GET /api/state` needs no token. It returns addresses, the machine ID and status, and never the phrase.
+- `POST /api/phrase` returns the phrase for the right passphrase. There is no rate limit or lockout on wrong
+  passphrases; any process on the machine can try. scrypt cost is the only brake.
+
+### 3. Activation on peaq (`src/agent.js` `activate`, `src/peaq.js`)
+
+- One transaction, signed by the machine's own key: the machine owns its NFT and pays its bond.
+- Sent with `expectedMachineId` and a ceiling of the quoted bond plus 5%.
+- Refused locally if the chain read fails, the machine already exists, or an earlier activation was sent and not
+  confirmed (`pendingActivation` lock). A receipt timeout keeps the lock; any other error clears it.
+
+### 4. Opt-in and heartbeat (`src/peaq.js`)
+
+- Both are EIP-191 signatures from the machine key, built by peaq's SDK.
+- The heartbeat proves little: peaq's service accepted a heartbeat for a machine ID that does not exist, signed by
+  an unknown key. Nothing pays on heartbeats.
+
+### 5. The operator service (`operator/`)
+
+- Machines sign enrollment and daily reports with EIP-191 over a canonical text (`src/report.js` `canonical`:
+  sorted `key: value` lines). Messages older than 10 minutes, or more than 10 minutes in the future, are refused.
+  Within that window a message can be replayed; reports are idempotent per machine and day, so a replay overwrites
+  the same row.
+- A machine ID is bound to the first wallet that enrolls it.
+- Admin endpoints take a bearer token compared in constant time. There is no TLS in the service itself: it must
+  run behind HTTPS.
+- Network pay is set only by `api.setNetworkPay`, from a partner network's statement. A machine's report never
+  sets it (a test sends a forged figure and checks it is ignored). There is no HTTP endpoint for it yet.
+- Storage is one JSON file written atomically (write, then rename). Fine for a pilot; not for concurrent writers.
+
+### 6. The rewards calculation (`operator/rewards.js`)
+
+The rules it implements, as published on naga.industries/node:
+
+- The month's pool (today a directional 15% of Naga's $NAGA creator fees) is shared among machines by the network
+  pay each received that month.
+- A machine receives at most twice its network pay. What the caps leave over goes back to Naga's treasury.
+- Online time earns nothing by itself.
+- Whole US cents throughout. Invariant: paid + treasury = pool, which the tests check.
+
+### 7. The trial (`src/trial.js`)
+
+- Starts a command the user configured with `trial set` (detached). The command comes from the user's own config
+  file; it is not fetched from anywhere.
+- Parses `nvidia-smi` output. A power reading above the card's enforced cap (or above 200 W on a laptop GPU that
+  reports no cap) is dropped as a driver fault: the LAKAN's driver reported 590 W at idle against a 140 W cap.
+- Earnings are typed in by a person.
+
+## Questions we would like answered
+
+1. Is the vault's construction sound (KDF parameters, GCM use, the custom SLIP-0010 code)?
+2. Can a web page, another local user or another local process get the phrase, sign with the key, or change state
+   through the dashboard?
+3. Can a machine, or anyone else, inflate its rewards: forged or replayed reports, a second wallet for one machine,
+   a machine ID that is not its own?
+4. Is the rewards calculation correct at the edges: zero pay, one machine, many machines capped, a pool smaller
+   than the number of machines in cents?
+5. Can activation spend more than the quote, or be sent twice?
+6. Supply chain: `@peaqos/peaq-os-sdk` is third-party and large (about 21 MB unpacked); it ships PostHog telemetry,
+   which `src/peaq.js` switches off with `PEAQOS_TELEMETRY=0` unless the variable is already set. `viem` and
+   `@scure/bip39` use `^` ranges in `package.json`; `package-lock.json` pins them.
+
+## Known gaps (not built, or deliberately left)
+
+- No USDC payout, no admin page, no import of a partner network's statement.
+- No rate limit on the dashboard's passphrase endpoint or on the operator's public endpoints.
+- No hardware attestation: a machine's identity rests on a hashed serial, and work events would be self-reported.
+- If the serial is a firmware placeholder, the machine ID comes from the operating system's install ID, which
+  changes when the OS is reinstalled.
+
+## Promises the code must keep
+
+These are on Naga's website; a change that breaks one is a bug.
+
+- Naga Node is off until the owner switches it on, and the owner can switch it off at any time.
+- It never reads or reports what the owner does on the machine: only its IDs, addresses, model and online time.
+- A machine cannot set its own network pay.
+- The recovery phrase never leaves the machine.
+- The dashboard says plainly that no paid work is connected yet.
+
+## Not in this folder, on purpose
+
+The website (`node.html`, `dev.html`) and Naga's business and legal notes on the $NAGA token (`docs/` at the
+repository root) are kept outside. The rules the code implements are restated above, so the audit does not need them.
