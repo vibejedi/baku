@@ -6,7 +6,7 @@ The app that runs on a Naga laptop and puts it on peaqOS. Version 0.1 is a proto
 wallet, quotes and sends the peaqOS activation, turns the node on and off, and reports the laptop online.
 It connects no paid work yet, so a laptop running it earns nothing today.
 
-It lives in this repo for now and is not part of the website (`.vercelignore` leaves it out).
+It lives in this repository (`vibejedi/naga-depin-baku`) beside Baku, apart from the naga.industries website.
 
 ## Run it
 
@@ -104,7 +104,7 @@ Naga Node will live inside the Baku app. What that means for the code, so nothin
    unlock Baku. The vault (`src/vault.js`) already derives both the peaq and the Solana address from one phrase.
 4. **Off by default, its own consent.** Inside Baku, Naga Node keeps its own opt-in screen and off switch.
    Turning Baku on never turns the node on.
-5. **Keep Baku's privacy claim true.** `diwa.html` says "Nothing goes to the cloud unless you send it." With
+5. **Keep Baku's privacy claim true.** naga.industries/diwa says "Nothing goes to the cloud unless you send it." With
    bandwidth sharing on the same machine, other people's traffic does pass through it. Before the node ships
    inside Baku, scope that line to Baku's own data (your prompts and files), and never let the node read or
    report anything Baku stores.
@@ -162,8 +162,6 @@ Read on 14 November 2026 from docs.peaq.xyz (peaqOS, SDK 0.12.0).
 - **How work is measured for Machine Rewards.** Heartbeats are easy to fake. The measure should be the pay a
   network reports for a laptop, since the site already caps rewards at twice network pay.
 - **Who funds the PEAQ bond and when:** at the factory before shipping, or on first run.
-- **Where this app lives.** It is in the website repo for now. It should move to its own repository before a
-  release.
 
 ## Next
 

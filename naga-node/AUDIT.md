@@ -1,8 +1,7 @@
 # Naga Node: audit brief
 
 For the developer auditing this folder. Written 1 December 2026. Everything Naga Node needs is in `naga-node/`:
-it imports nothing from the rest of the repository, and the rest of the repository (the naga.industries website)
-does not import it.
+it imports nothing from the rest of this repository. The naga.industries website lives in a separate repository.
 
 ## What it is, and where it stands
 
@@ -150,7 +149,7 @@ These are on Naga's website; a change that breaks one is a bug.
 - The recovery phrase never leaves the machine.
 - The dashboard says plainly that no paid work is connected yet.
 
-## Not in this folder, on purpose
+## Not in this repository, on purpose
 
-The website (`node.html`, `dev.html`) and Naga's business and legal notes on the $NAGA token (`docs/` at the
-repository root) are kept outside. The rules the code implements are restated above, so the audit does not need them.
+The website (naga.industries/node, naga.industries/dev) and Naga's business and legal notes on the $NAGA token
+are kept in Naga's website repository. The rules the code implements are restated above, so the audit does not need them.

@@ -32,13 +32,15 @@ Nothing here has run on Windows yet: this guide is also that first test. Send a 
 
 ```powershell
 cd $HOME
-git clone https://github.com/vibejedi/Naga-Industries
-cd Naga-Industries\naga-node
+git clone https://github.com/vibejedi/naga-depin-baku
+cd naga-depin-baku\naga-node
 npm install
 npm test
 ```
 
-If GitHub asks you to sign in, Git for Windows opens a browser for it. `npm test` should end with `fail 0`.
+The repository is private: Git for Windows opens a browser to sign in to GitHub with an account that has access.
+If you cloned the old `Naga-Industries` repository before, use this one from now on; your wallet lives in
+`%USERPROFILE%\.naga-node`, outside both, and is not affected. `npm test` should end with `fail 0`.
 **Send a screenshot of the last lines.**
 
 ## 4. Check the GPU reading
@@ -93,7 +95,7 @@ account. Use a separate email for each network. Never type a recovery phrase int
 installs Docker Desktop and needs virtualization switched on; follow io.net's own Windows guide. Honeygain, Grass and
 Teneo send other people's traffic through your connection: use your home internet, and check your provider's terms.
 
-**Run** with three PowerShell windows in `Naga-Industries\naga-node`:
+**Run** with three PowerShell windows in `naga-depin-baku\naga-node`:
 
 ```powershell
 # Window 1: keep open the whole week. It counts the time and reads the GPU every minute.
