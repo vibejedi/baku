@@ -26,7 +26,7 @@ It is a prototype:
 | `src/agent.js` | `NagaNode`, the engine: wallet, activation, the on/off switch, heartbeat, work log, reporting to the operator |
 | `src/vault.js` | Wallet: BIP-39 phrase, key derivation, encryption at rest |
 | `src/anchor.js` | The machine anchor (hashed serial) and machine ID |
-| `src/peaq.js` | Every call to peaq, through `@peaqos/peaq-os-sdk` 0.12.0 |
+| `src/peaq.js` | Every call to peaq, through `@peaqos/peaq-os-sdk` 0.14.1 |
 | `src/report.js` | The signed messages a machine sends to the operator |
 | `src/server.js` | The local dashboard's HTTP server |
 | `src/trial.js` | The DePIN trial: timekeeping, GPU sampling, earnings report |
@@ -75,7 +75,7 @@ Point `NAGA_NODE_HOME` at an empty folder to keep test runs away from a real wal
 
 ### 3. Activation on peaq (`src/agent.js` `activate`, `src/peaq.js`)
 
-- One transaction, signed by the machine's own key: the machine owns its NFT and pays its bond.
+- The activation is signed by the machine's own key (after a one-time approval for the bond on a new wallet): the machine owns its NFT and pays its bond.
 - Sent with `expectedMachineId` and a ceiling of the quoted bond plus 5%.
 - Refused locally if the chain read fails, the machine already exists, or an earlier activation was sent and not
   confirmed (`pendingActivation` lock). A receipt timeout keeps the lock; any other error clears it.

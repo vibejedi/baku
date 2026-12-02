@@ -29,7 +29,7 @@ Everything the app keeps is in `~/.naga-node` (set `NAGA_NODE_HOME` to move it).
 | Wallet | One 12-word phrase gives a peaq address (identity) and a Solana address (USDC rewards). Stored with scrypt and AES-256-GCM | `src/vault.js` |
 | Machine anchor | Hashes the laptop's serial into the bytes peaq derives the machine ID from. Saved on first read | `src/anchor.js` |
 | Quote | Asks peaq for the bond at today's rate. Signs and sends nothing | `Peaq.preview` |
-| Activate | One transaction from the laptop's own wallet: peaqID, machine NFT, one-year PEAQ bond. Naga's operator address is recorded as controller | `NagaNode.activate` |
+| Activate | The activation from the laptop's own wallet (a new wallet first approves the bond): peaqID, machine NFT, one-year PEAQ bond. Naga's operator address is recorded as controller | `NagaNode.activate` |
 | Switch on | Signs the monetization opt-in at `mcr.peaq.xyz` (no gas) and starts a heartbeat to `heartbeat.peaq.xyz` every 60 s | `NagaNode.switchOn` |
 | Switch off | Stops the heartbeat and opts out. peaq marks the laptop offline after 180 s | `NagaNode.switchOff` |
 | Work record | Counts accepted heartbeats per day in `worklog.json` | `NagaNode.onBeat` |
@@ -118,6 +118,10 @@ Naga Node will live inside the Baku app. What that means for the code, so nothin
 - The heartbeat service accepts an EIP-191 signature with the uncompressed secp256k1 public key.
 
 Not run: a real activation, opt-in and a heartbeat for an activated machine. They need a wallet holding PEAQ.
+
+Update, 1 December 2026: peaq's contract upgrade on 24 November broke SDK 0.12.0 (its bond quote reverts on mainnet). Naga Node
+now pins 0.14.1, which needs no other code change. A quote on 1 December: Entry tier bond 0.9019 PEAQ. The gas margin is now
+0.15 PEAQ: an activation with Naga's DID document needs about 0.09 PEAQ of gas, plus a one-time approval for the bond.
 
 ## What the peaq docs say that changes our plan
 
