@@ -4,14 +4,16 @@ From peaq's guide for Naga ("Naga: put a laptop on peaqOS and list it on machine
 to this repository after its fixes. It replaces steps 5 and 6 of `setup-lakan-windows.md`. The first laptop is the
 LAKAN V1 (RTX 4060 Laptop GPU). Every further laptop repeats Parts 1 to 3.
 
-What has been run: the bond quote on peaq mainnet (SDK 0.14.1), and peaq's check of the machine.fun signature.
+What has been run: the bond quote on peaq mainnet (SDK 0.14.1), an activation simulated on mainnet without sending
+after peaq's upgrade on 2 December (it gets as far as paying the bond, which an unfunded wallet cannot), and peaq's
+check of the machine.fun signature.
 Not run yet: a funded activation, the MetaMask signature, the listing in a browser, anything on Windows. The LAKAN is
 the first full run.
 
 ## How it works
 
 1. **Activate with Naga Node** (Part 1). The laptop's own wallet activates it on peaq, owns its machine NFT and pays
-   its bond: Entry tier, one year, about 0.9 PEAQ. This gives the laptop its Machine ID.
+   its bond: Entry tier, one year, about 0.85 PEAQ. This gives the laptop its Machine ID.
 2. **List it on machine.fun** (Part 2). On the Naga Industries project page you paste the Machine ID and sign once,
    free, with the laptop's own key. machine.fun accepts only the owner's signature.
 3. **Turn Naga Node on** (Part 3, optional). The laptop then shows online on its machine.fun row.
@@ -76,7 +78,7 @@ npm start
    Ctrl+C and run `npm start` again. The dashboard's **Controller** row must show the operator address, and
    **Manufacturer, written once at activation** the manufacturer. Do not activate before both show.
 4. **Quote the bond.** Press **Quote the bond**. It sends nothing. Note the **Machine ID**.
-5. **Fund the laptop.** **Still needed** is the amount to send, gas included (about 1.05 PEAQ), to the laptop's
+5. **Fund the laptop.** **Still needed** is the amount to send, gas included (about 1 PEAQ), to the laptop's
    peaq address (starts with `0x`). Send it **on the peaq network itself**, not as a token on another chain, and
    activate the same day: the bond follows the PEAQ price.
 6. **Activate (after the owner's go-ahead).** Press **Quote the bond** again. When it says the wallet covers the bond
@@ -93,7 +95,7 @@ npm start
 
 If the dashboard says **Activation sent, not confirmed**, send nothing again. The hash is in the message and in
 `%USERPROFILE%\.naga-node\state.json` (`pendingActivation`). Look it up on peaq.subscan.io. Once the machine shows on
-peaq, press **Refresh**: the dashboard clears the message by itself. If Subscan shows the transaction failed, send
+peaq, click **Check the chain again**: the dashboard clears the message by itself. If Subscan shows the transaction failed, send
 Naga the hash before trying again.
 
 ## Part 2: List the laptop on machine.fun
@@ -152,7 +154,9 @@ If you are stuck, send the full message and the Machine ID. Never send the 12 wo
   as accepting the operator's signature for laptops it controls. peaq will raise it with machine.fun.
 - **Selling a pilot laptop.** The owner key moves the machine NFT to the buyer. The laptop stays on the Naga page and
   Naga stays controller until the new owner changes it. The DID document's rewards key and the operator service
-  enrollment stay the seller's until updated. Naga Node has no transfer button yet.
+  enrollment stay the seller's until updated. Naga Node has no transfer button yet. Since peaq's upgrade on
+  2 December, a transfer sent with SDK 0.14.1 fails: the transfer needs SDK 0.15.0, not released yet. Activation
+  does not use a transfer.
 - **Renewal.** The Entry bond covers 365 days (**Bond renews by** on the dashboard). As controller, Naga can renew
   and pay from its operator wallet; credits go to the laptop's owner.
 - **Lost words or a wiped drive.** While the vault works, **Show the recovery phrase** shows the 12 words. After a

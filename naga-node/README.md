@@ -147,7 +147,7 @@ Read on 14 November 2026 from docs.peaq.xyz (peaqOS, SDK 0.12.0).
 6. **No operator-paid activation.** The account that signs the activation owns the machine and pays. For a
    fleet, each laptop signs its own activation and Naga's operator address is its controller: it can suspend,
    resume, renew and update the DID, and cannot move the machine. Naga funds each laptop's wallet first
-   (about 0.85 PEAQ at Entry), from the Gas Station (2FA) or a treasury wallet.
+   (about 1 PEAQ at Entry, bond and gas) from a PEAQ wallet. The Gas Station (2FA) covers gas only, not the bond.
 7. **A wiped drive is worse than the site says.** The machine ID comes from the laptop's serial, and an ID can
    be activated once. If the wallet is lost, the same laptop cannot be activated again under that ID, and Naga
    as controller cannot move the machine NFT. The recovery phrase is the only way back.
