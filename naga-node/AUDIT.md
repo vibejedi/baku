@@ -146,7 +146,9 @@ The rules it implements, as published on naga.industries/node:
 5. Can activation spend more than the quote, or be sent twice?
 6. Supply chain: `@peaqos/peaq-os-sdk` is third-party and large (about 21 MB unpacked); it ships PostHog telemetry,
    which `src/peaq.js` switches off with `PEAQOS_TELEMETRY=0` unless the variable is already set. `viem` and
-   `@scure/bip39` use `^` ranges in `package.json`; `package-lock.json` pins them.
+   `@scure/bip39` use `^` ranges in `package.json`; `package-lock.json` pins them. `ws` is overridden to 8.23.1: viem pins
+   8.21.0, which `npm audit` flags (a memory-exhaustion DoS on WebSocket pongs). Naga Node opens no WebSockets, so it
+   was not reachable; the override clears the audit.
 
 ## Known gaps (not built, or deliberately left)
 
