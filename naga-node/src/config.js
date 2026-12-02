@@ -33,13 +33,34 @@ export function writeJson(name, value) {
   fs.renameSync(tmp, file(name));
 }
 
+const ADDRESS = /^0x[0-9a-fA-F]{40}$/;
+
+/** config.json, read strictly: a file that exists but cannot be used stops Naga Node, because the manufacturer it
+ *  holds is written on chain once and can never be changed. Notepad's byte order mark is accepted. */
+export function readConfigFile() {
+  const p = file('config.json');
+  if (!fs.existsSync(p)) {
+    if (fs.existsSync(p + '.txt')) throw new Error('Found config.json.txt but no config.json in ' + home() + '. Rename it to config.json (Windows hides the .txt ending).');
+    return {};
+  }
+  let v;
+  try { v = JSON.parse(fs.readFileSync(p, 'utf8').replace(/^\uFEFF/, '')); }
+  catch (e) { throw new Error('Naga Node cannot read ' + p + ': ' + e.message + '. Fix the file or delete it. Nothing was started.'); }
+  if (!v || typeof v !== 'object' || Array.isArray(v)) throw new Error(p + ' must hold one JSON object, such as { "operator": "0x..." }.');
+  for (const k of ['operator', 'manufacturer']) {
+    if (v[k] !== undefined && v[k] !== '' && !ADDRESS.test(String(v[k]))) throw new Error('"' + k + '" in ' + p + ' is not an address: it must be 0x followed by 40 hex characters.');
+  }
+  return v;
+}
+
 export function loadConfig() {
-  const saved = readJson('config.json', {});
+  const saved = readConfigFile();
   const env = {};
   if (process.env.NAGA_NODE_RPC_URL) env.rpcUrl = process.env.NAGA_NODE_RPC_URL;
   if (process.env.NAGA_NODE_DEPLOYMENT) env.deploymentId = process.env.NAGA_NODE_DEPLOYMENT;
   if (process.env.NAGA_NODE_OPERATOR) env.operator = process.env.NAGA_NODE_OPERATOR;
   if (process.env.NAGA_NODE_OPERATOR_URL) env.operatorUrl = process.env.NAGA_NODE_OPERATOR_URL;
   if (process.env.NAGA_NODE_PORT) env.port = Number(process.env.NAGA_NODE_PORT);
+  if (env.operator && !ADDRESS.test(env.operator)) throw new Error('NAGA_NODE_OPERATOR is not an address: it must be 0x followed by 40 hex characters.');
   return Object.assign({}, DEFAULTS, saved, env);
 }

@@ -1,7 +1,7 @@
 // Everything Naga Node asks of peaqOS, through peaq's own SDK (@peaqos/peaq-os-sdk).
 // The SDK reports usage to PostHog unless told not to. Naga Node turns that off: a laptop owner
 // agreed to run a node, not to send analytics to a third party.
-import { formatEther } from 'viem';
+import { createPublicClient, formatEther, http } from 'viem';
 import { ed25519Multibase } from './vault.js';
 
 let cached;
@@ -70,6 +70,13 @@ export class Peaq {
     catch (e) { if (isMissing(e)) return null; throw e; }
     if (!s || !s.subscription || s.subscription.periodStart === 0n) return null;
     return { owner: s.owner, controller: s.controller, tier: TIERS[s.subscription.tier], periodEnd: Number(s.subscription.periodEnd), homedOnPeaq: s.isHomedLocally };
+  }
+
+  /** A transaction's outcome on peaq: { status: 'success' | 'reverted' }, or null while peaq has none. */
+  async receipt(hash) {
+    if (this.sdk.receiptForTests) return this.sdk.receiptForTests(hash);
+    try { return await createPublicClient({ transport: http(this.cfg.rpcUrl) }).getTransactionReceipt({ hash }); }
+    catch (e) { if (/could not be found|not found/i.test(String(e && (e.shortMessage || e.message)))) return null; throw e; }
   }
 
   /** PENDING, OPTED_IN or OPTED_OUT. Public read; null on the testnet, which has no opt-in API. */

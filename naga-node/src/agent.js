@@ -3,7 +3,8 @@
 //   - Off until the owner turns it on. Turning it off stops the heartbeat and opts the machine out.
 //   - It signs only while the wallet is unlocked, and it never writes the phrase or a key to disk in the clear.
 //   - It activates a machine once. A second attempt is refused here before it reaches the chain.
-import { loadConfig, readJson, writeJson } from './config.js';
+import fs from 'node:fs';
+import { file, loadConfig, readJson, writeJson } from './config.js';
 import { machineAnchor, machineId } from './anchor.js';
 import { createVault, openVault, publicAddresses, vaultExists } from './vault.js';
 import { Peaq, activationParams, loadSdk } from './peaq.js';
@@ -30,6 +31,7 @@ export class NagaNode {
 
   /** First run: make the wallet. Returns the recovery phrase once; it is never shown again without the passphrase. */
   setup(passphrase, mnemonic) {
+    if (mnemonic !== undefined && !String(mnemonic).trim()) throw new Error('Paste all 12 words to restore a wallet. Nothing was created.');
     const v = createVault(passphrase, mnemonic);
     this.keys = v.keys; this.anchor();
     return { mnemonic: v.mnemonic, addresses: publicAddresses() };
@@ -53,6 +55,8 @@ export class NagaNode {
       const machine = await p.machine(keys.evmPrivateKey, this.id());
       const monetization = machine ? await p.monetization(this.id()) : null;
       this.remote = { machine, monetization, error: null, checkedAt: new Date().toISOString() };
+      const pending = machine && this.state().pendingActivation;
+      if (pending) this.save({ pendingActivation: undefined, activation: Object.assign({ at: new Date().toISOString(), confirmedBy: 'the chain shows the machine' }, /^0x[0-9a-fA-F]{64}$/.test(pending) ? { transactionHash: pending } : {}) });
     } catch (e) {
       this.remote = Object.assign({}, this.remote, { error: short(e), checkedAt: new Date().toISOString() });
     }
@@ -66,35 +70,65 @@ export class NagaNode {
 
   async activate() {
     const keys = this.needKeys();
-    await this.refresh();
-    if (this.remote.error) throw new Error('Could not read the chain, so nothing was sent: ' + this.remote.error);
-    if (this.remote.machine) throw new Error('This laptop is already activated.');
-    const pending = this.state().pendingActivation;
-    if (pending) throw new Error('An activation was already sent (' + pending + '). Wait for it to confirm. Sending a second one is never safe.');
-    const p = await this.peaq();
-    const params = activationParams(this.cfg, keys, this.anchor());
-    const quote = await p.preview(keys.evmPrivateKey, params);
-    if (quote.machineId !== this.id()) throw new Error('The machine ID from peaq does not match this laptop. Nothing was sent.');
-    if (!quote.ready) throw new Error('The wallet needs ' + quote.shortfall + ' more PEAQ for the bond and gas.');
-    this.save({ pendingActivation: 'sent ' + new Date().toISOString() });
-    let result;
-    try { result = await p.activate(keys.evmPrivateKey, params, BigInt(this.id()), quote.netWei); }
-    catch (e) {
-      // A receipt that did not arrive in time may still mine: keep the lock. Anything else was not sent.
-      if (e && (e.code === 'RECEIPT_UNAVAILABLE' || e.transactionHash)) { this.save({ pendingActivation: e.transactionHash || 'unknown hash' }); throw new Error('The activation was sent and is not confirmed yet (' + (e.transactionHash || 'no hash') + '). Do not send it again.'); }
-      this.save({ pendingActivation: undefined });
-      throw e;
-    }
-    this.save({ pendingActivation: undefined, activation: { transactionHash: result.transactionHash, at: new Date().toISOString(), net: result.net } });
-    await this.refresh();
-    return result;
+    const release = this.activationLock();                       // taken before any await: two tabs, or the dashboard and the CLI, cannot both get past here
+    try {
+      const pending = this.state().pendingActivation;
+      if (pending) throw new Error('An activation was already sent (' + pending + '). Wait for it to confirm. Sending a second one is never safe.');
+      await this.refresh();
+      if (this.remote.error) throw new Error('Could not read the chain, so nothing was sent: ' + this.remote.error);
+      if (this.remote.machine) throw new Error('This laptop is already activated.');
+      const p = await this.peaq();
+      const params = activationParams(this.cfg, keys, this.anchor());
+      const quote = await p.preview(keys.evmPrivateKey, params);
+      if (quote.machineId !== this.id()) throw new Error('The machine ID from peaq does not match this laptop. Nothing was sent.');
+      if (!quote.ready) throw new Error('The wallet needs ' + quote.shortfall + ' more PEAQ for the bond and gas.');
+      this.save({ pendingActivation: 'sent ' + new Date().toISOString() });
+      let result;
+      try { result = await p.activate(keys.evmPrivateKey, params, BigInt(this.id()), quote.netWei); }
+      catch (e) {
+        // A receipt that did not arrive in time may still mine: keep the lock. Anything else was not sent.
+        if (e && (e.code === 'RECEIPT_UNAVAILABLE' || e.transactionHash)) { this.save({ pendingActivation: e.transactionHash || 'unknown hash' }); throw new Error('The activation was sent and is not confirmed yet (' + (e.transactionHash || 'no hash') + '). Do not send it again.'); }
+        this.save({ pendingActivation: undefined });
+        throw e;
+      }
+      this.save({ pendingActivation: undefined, activation: { transactionHash: result.transactionHash, at: new Date().toISOString(), net: result.net } });
+      await this.refresh();
+      return result;
+    } finally { release(); }
   }
 
-  /** Clears the "already sent" lock once the chain shows no machine, e.g. after a transaction that failed. */
+  /** One activation at a time across every Naga Node on this laptop: a lock file holding the process ID. */
+  activationLock() {
+    if (this.activating) throw new Error('This laptop is already being activated. Wait for it to finish.');
+    const p = file('activation.lock');
+    for (let attempt = 0; ; attempt++) {
+      try { const fd = fs.openSync(p, 'wx'); fs.writeSync(fd, String(process.pid)); fs.closeSync(fd); break; }
+      catch (e) {
+        if (e.code !== 'EEXIST') throw e;
+        const pid = Number(fs.readFileSync(p, 'utf8'));
+        let alive = pid === process.pid;
+        if (!alive && pid > 0) { try { process.kill(pid, 0); alive = true; } catch (err) { alive = err.code === 'EPERM'; } }
+        if (alive || attempt > 0) throw new Error('Another Naga Node window or command is activating this laptop. Wait for it to finish.');
+        fs.rmSync(p, { force: true });                             // left by a Naga Node that is no longer running
+      }
+    }
+    this.activating = true;
+    return () => { this.activating = false; fs.rmSync(p, { force: true }); };
+  }
+
+  /** Clears the "already sent" lock, only after checking what the chain says about it. */
   async clearPending() {
-    await this.refresh();
+    const pending = this.state().pendingActivation;
+    if (!pending) return this.snapshot();
+    await this.refresh();                                        // clears the lock by itself when the machine is on chain
     if (this.remote.error) throw new Error('Could not read the chain: ' + this.remote.error);
-    this.save({ pendingActivation: undefined });
+    if (!this.state().pendingActivation) return this.snapshot();
+    const hash = /^0x[0-9a-fA-F]{64}$/.test(pending) ? pending : null;
+    if (!hash) throw new Error('The lock holds no transaction hash (' + pending + '), so Naga Node cannot check it. Look up this laptop\'s peaq address on peaq.subscan.io and send Naga what you find. Do not activate again.');
+    const receipt = await (await this.peaq()).receipt(hash);
+    if (!receipt) throw new Error('peaq has no result for ' + hash + ' yet. It may still go through: wait, and do not send again.');
+    if (receipt.status === 'success') throw new Error('Transaction ' + hash + ' succeeded, but peaq does not show this machine yet. Check again in a few minutes.');
+    this.save({ pendingActivation: undefined, failedActivation: { transactionHash: hash, at: new Date().toISOString() } });
     return this.snapshot();
   }
 
@@ -201,6 +235,7 @@ export class NagaNode {
       anchorSource: has ? this.anchor().source : null,
       network: this.cfg.deploymentId, tier: ['Entry', 'Basic', 'Pro'][this.cfg.tier],
       controller: this.cfg.operator || 'this laptop',
+      manufacturer: this.cfg.manufacturer || this.cfg.operator || 'this laptop',
       machine: this.remote.machine === undefined ? null : this.remote.machine,
       activated: !!this.remote.machine,
       pendingActivation: s.pendingActivation || null,

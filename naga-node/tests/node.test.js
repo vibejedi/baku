@@ -170,3 +170,79 @@ test('the dashboard answers only its own page', async () => {
     assert.equal((await post('/api/phrase', { passphrase: 'wrong' }, { 'x-naga-token': token })).status, 400);
   } finally { server.close(); }
 });
+
+test('config.json: a file that cannot be used stops Naga Node; a Notepad BOM is fine', async () => {
+  reset();
+  const { loadConfig } = await import('../src/config.js');
+  const op = '0x1111111111111111111111111111111111111111';
+  fs.writeFileSync(file('config.json'), '﻿' + JSON.stringify({ operator: op, manufacturer: op }));
+  assert.equal(loadConfig().manufacturer, op, 'a byte order mark is accepted');
+  fs.writeFileSync(file('config.json'), '{ "operator": "' + op + '", }');
+  assert.throws(() => loadConfig(), /cannot read .*config\.json/);
+  fs.writeFileSync(file('config.json'), JSON.stringify({ manufacturer: '0x123' }));
+  assert.throws(() => loadConfig(), /"manufacturer" .* is not an address/);
+  fs.rmSync(file('config.json')); fs.writeFileSync(file('config.json.txt'), '{}');
+  assert.throws(() => loadConfig(), /Rename it to config\.json/);
+  fs.rmSync(file('config.json.txt'));
+  assert.equal(loadConfig().operator, '', 'no file: the defaults');
+});
+
+test('restoring a wallet needs the 12 words; an empty box makes nothing', async () => {
+  reset();
+  const node = new NagaNode({ cfg: cfg({ port: 0 }), sdk: fakeSdk(world()) });
+  assert.throws(() => node.setup('correct horse', ''), /Paste all 12 words/);
+  const { server, token, url } = await createServer(node, { port: 0 });
+  try {
+    const post = (body) => fetch(url + '/api/setup', { method: 'POST', headers: { 'x-naga-token': token }, body: JSON.stringify(body) });
+    const r = await post({ passphrase: 'correct horse', restore: true, mnemonic: '   ' });
+    assert.equal(r.status, 400); assert.match((await r.json()).error, /Paste all 12 words/);
+    assert.equal(node.snapshot().hasWallet, false, 'no wallet was made');
+    assert.equal((await post({ passphrase: 'correct horse', restore: true, mnemonic: PHRASE.toUpperCase() })).status, 200);
+    assert.equal(node.snapshot().addresses.peaq, '0x9858EfFD232B4033E47d90003D41EC34EcaEda94');
+  } finally { server.close(); }
+});
+
+test('two activations at once: only one reaches the chain', async () => {
+  reset();
+  const chain = world({ balance: 10n ** 18n }); const sdk = fakeSdk(chain);
+  const a = new NagaNode({ cfg: cfg(), sdk }); a.setup('correct horse', PHRASE);
+  const b = new NagaNode({ cfg: cfg(), sdk }); b.keys = a.keys;           // a second tab, or the CLI beside the dashboard
+  const results = await Promise.allSettled([a.activate(), b.activate(), a.activate()]);
+  assert.equal(sdk.calls.filter((c) => c[0] === 'activate').length, 1);
+  assert.equal(results.filter((r) => r.status === 'fulfilled').length, 1);
+  assert.ok(results.some((r) => r.status === 'rejected' && /already being activated|Another Naga Node/.test(r.reason.message)));
+  assert.ok(!fs.existsSync(file('activation.lock')), 'the lock is released');
+});
+
+test('clearing a stuck activation checks the transaction first', async () => {
+  reset();
+  const hash = '0x' + 'ab'.repeat(32);
+  const receipts = {};
+  const chain = world({ balance: 10n ** 18n }); const sdk = Object.assign(fakeSdk(chain), { receiptForTests: async (h) => receipts[h] || null });
+  const node = new NagaNode({ cfg: cfg(), sdk }); node.setup('correct horse', PHRASE);
+  node.save({ pendingActivation: 'sent 2026-12-02T00:00:00.000Z' });
+  await assert.rejects(node.clearPending(), /no transaction hash/);
+  node.save({ pendingActivation: hash });
+  await assert.rejects(node.clearPending(), /no result .* yet/);
+  receipts[hash] = { status: 'success' };
+  await assert.rejects(node.clearPending(), /succeeded, but peaq does not show/);
+  receipts[hash] = { status: 'reverted' };
+  await node.clearPending();
+  assert.equal(node.snapshot().pendingActivation, null);
+  assert.equal(node.state().failedActivation.transactionHash, hash);
+  // When the machine shows up on chain, the lock clears by itself.
+  node.save({ pendingActivation: hash });
+  chain.machine = { owner: '0xOwner', controller: '0xOp', subscription: { tier: 0, periodStart: 1n, periodEnd: 1800000000n }, isHomedLocally: true };
+  await node.refresh();
+  assert.equal(node.snapshot().pendingActivation, null);
+  assert.equal(node.state().activation.transactionHash, hash);
+});
+
+test('the dashboard shows the manufacturer that activation will write', () => {
+  reset();
+  const op = '0x1111111111111111111111111111111111111111', mf = '0x2222222222222222222222222222222222222222';
+  const node = new NagaNode({ cfg: cfg({ operator: op }), sdk: fakeSdk(world()) }); node.setup('correct horse', PHRASE);
+  assert.equal(node.snapshot().manufacturer, op, 'empty manufacturer: the operator is recorded');
+  node.cfg.manufacturer = mf;
+  assert.equal(node.snapshot().manufacturer, mf);
+});
