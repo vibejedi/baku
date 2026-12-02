@@ -152,6 +152,14 @@ Read on 14 November 2026 from docs.peaq.xyz (peaqOS, SDK 0.12.0).
 9. **Hardware attestation is out of reach for now.** Verify accepts one chip, the Infineon OPTIGA Trust M
    Express. A laptop TPM does not count.
 
+## Listing the LAKAN on peaqOS and machine.fun (owner's decision, 2 December 2026)
+
+The test LAKAN (RTX 4060 Laptop GPU) will be the first Naga machine put on peaqOS and listed on machine.fun,
+following peaq's own guide for Naga: "Naga: put a laptop on peaqOS and list it on machine.fun"
+(https://app.notion.com/p/peaq/Naga-put-a-laptop-on-peaqOS-and-list-it-on-machine-fun-428f5d576ef081328459e62d647e34eb).
+That page is in peaq's Notion workspace and could not be read from here; its steps get copied into this README once
+we have them. Activation spends real PEAQ and waits for the owner's go-ahead.
+
 ## Decisions needed from Naga
 
 - **Operator wallet.** Create Naga's operator address (a hardware wallet or a multisig-controlled key) and set
