@@ -52,32 +52,11 @@ node bin/naga-node.js trial gpu
 Expected: the GPU's name, its watts, load and temperature. If watts shows `null`, the laptop hides its GPU power;
 the trial still counts hours and earnings. **Send a screenshot.**
 
-## 5. Create the laptop's wallet and quote the bond
+## 5 and 6. Wallet, activation and the machine.fun listing
 
-```powershell
-npm start
-```
-
-Open http://127.0.0.1:4747 in a browser. Then:
-
-1. Choose a passphrase of 8 characters or more. It unlocks the wallet on this laptop.
-2. **Write the 12 words on paper.** They restore the wallet after a wiped drive. Nobody at Naga can recover them.
-3. Press **Quote the bond**. It asks peaq what activation costs and sends nothing.
-
-**Send a screenshot of the quote.** Leave the window open while you use the dashboard; Ctrl+C stops it.
-The app keeps its files in `C:\Users\<you>\.naga-node` (the wallet is encrypted there).
-
-## 6. Real activation (wait for my go-ahead after step 5)
-
-This puts the LAKAN on peaq for real, once, for its whole life: its machine ID comes from its serial.
-
-1. Get about **1 PEAQ** on an exchange that lists it, and withdraw it **on the peaq network itself** (not a token
-   on Ethereum or another chain) to the laptop's peaq address shown on the dashboard (starts with `0x`).
-2. Press **Quote the bond** again. When it says the wallet covers the bond and gas, press **Activate this laptop**.
-3. Press **Turn Naga Node on**. The dashboard should say peaq sees the laptop online within a minute.
-
-The bond (about 0.8 PEAQ, a few US cents) cannot be withdrawn. Until Naga has an operator wallet, the laptop
-controls itself; we can hand control to Naga later without moving the machine.
+Follow [`activate-and-list.md`](activate-and-list.md): it creates the wallet, sets Naga's operator and manufacturer
+addresses, quotes the bond, activates the laptop on peaq and lists it on machine.fun. **Send a screenshot of the
+quote**, and wait for the owner's go-ahead before **Activate this laptop**: it spends real PEAQ.
 
 ## 7. The DePIN trial (two weeks)
 

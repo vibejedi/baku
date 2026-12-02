@@ -149,6 +149,7 @@ function render() {
     ['peaq address', s.addresses.peaq],
     ['Solana address, for rewards', s.addresses.solana],
     ['Controller', m ? m.controller : s.controller],
+    !s.activated && ['Manufacturer, written once at activation', s.manufacturer],
     s.activated && ['Opt-in at peaq', { OPTED_IN: 'Opted in', OPTED_OUT: 'Opted out', PENDING: 'Never opted in' }[s.monetization] || 'Not available on this network'],
     s.error && ['Last check', s.error],
   ]);
@@ -167,7 +168,8 @@ $('b-restore').onclick = () => { const r = $('restore'); r.hidden = !r.hidden; $
 $('f-setup').onsubmit = (e) => { e.preventDefault(); act(async () => {
   if ($('p1').value !== $('p2').value) throw new Error('The two passphrases do not match.');
   const restoring = !$('restore').hidden;
-  const r = await api('/api/setup', { passphrase: $('p1').value, mnemonic: restoring ? $('mn').value : undefined });
+  if (restoring && !$('mn').value.trim()) throw new Error('Paste all 12 words to restore a wallet.');
+  const r = await api('/api/setup', { passphrase: $('p1').value, restore: restoring, mnemonic: restoring ? $('mn').value : undefined });
   $('p1').value = $('p2').value = $('mn').value = '';
   if (!restoring) { $('words').innerHTML = r.mnemonic.split(' ').map((w) => '<li>' + esc(w) + '</li>').join(''); showingPhrase = true; }
 }); };

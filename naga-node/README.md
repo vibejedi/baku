@@ -41,8 +41,8 @@ telemetry (PostHog) is switched off.
 
 ## The operator service (`operator/`, added 16 November 2026)
 
-Naga's side of the fleet. peaq does not list a fleet and holds no work record except what the operator
-submits, so this service keeps both.
+Naga's side of the fleet. peaq lists an operator's machines but holds no work record except what the operator
+submits, so this service keeps the enrollments and the work record.
 
 ```bash
 NAGA_OPERATOR_ADMIN_TOKEN=<24 characters or more> npm run operator     # port 4848
@@ -158,11 +158,11 @@ Read on 14 November 2026 from docs.peaq.xyz (peaqOS, SDK 0.12.0).
 
 ## Listing the LAKAN on peaqOS and machine.fun (owner's decision, 2 December 2026)
 
-The test LAKAN (RTX 4060 Laptop GPU) will be the first Naga machine put on peaqOS and listed on machine.fun,
-following peaq's own guide for Naga: "Naga: put a laptop on peaqOS and list it on machine.fun"
-(https://app.notion.com/p/peaq/Naga-put-a-laptop-on-peaqOS-and-list-it-on-machine-fun-428f5d576ef081328459e62d647e34eb).
-That page is in peaq's Notion workspace and could not be read from here; its steps get copied into this README once
-we have them. Activation spends real PEAQ and waits for the owner's go-ahead.
+The test LAKAN (RTX 4060 Laptop GPU) is the first Naga machine to go on peaqOS and onto the Naga Industries page on
+machine.fun. Steps: [`docs/activate-and-list.md`](docs/activate-and-list.md), adapted from peaq's guide for Naga.
+peaq's review of this code also led to five fixes (2 December 2026): `config.json` errors stop Naga Node, restoring
+needs the 12 words, one activation at a time across tabs and the command line, a stuck activation clears only after
+a check, and the operator service enrolls only a machine's owner on peaq.
 
 ## Decisions needed from Naga
 
@@ -178,7 +178,7 @@ we have them. Activation spends real PEAQ and waits for the owner's go-ahead.
 ## Next
 
 1. One real activation on mainnet with a funded test wallet (under US$0.05 of PEAQ), then opt-in and heartbeat.
-2. An operator service: holds the fleet index (peaq does not list a fleet), funds new wallets, submits the
+2. An operator service: holds the fleet index (peaq also lists an operator's machines at `mcr.peaq.xyz/operator/<address>/machines`), funds new wallets, submits the
    monthly work events, and feeds the Machine Rewards payout.
 3. A bandwidth network integration, once named.
 4. The $NAGA lock on Solana, keyed to the machine ID.

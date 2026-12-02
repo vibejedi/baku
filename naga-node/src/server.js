@@ -15,7 +15,12 @@ export function createServer(node, { port = node.cfg.port } = {}) {
   const routes = {
     'GET /api/state': () => node.snapshot(),
     'POST /api/refresh': async () => { await node.refresh(); return node.snapshot(); },
-    'POST /api/setup': (b) => node.setup(String(b.passphrase || ''), b.mnemonic ? String(b.mnemonic).trim().toLowerCase().split(/\s+/).join(' ') : undefined),
+    'POST /api/setup': (b) => {
+      if (!b.restore) return node.setup(String(b.passphrase || ''));
+      const words = String(b.mnemonic || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
+      if (words.length === 0) throw new Error('Paste all 12 words to restore a wallet. Nothing was created.');
+      return node.setup(String(b.passphrase || ''), words.join(' '));
+    },
     'POST /api/unlock': (b) => node.unlock(String(b.passphrase || '')),
     'POST /api/lock': () => node.lock(),
     'POST /api/phrase': (b) => ({ mnemonic: node.phrase(String(b.passphrase || '')) }),

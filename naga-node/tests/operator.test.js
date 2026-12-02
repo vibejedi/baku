@@ -46,7 +46,8 @@ function fakeSdk(chain) {
 
 test('a laptop enrolls, reports its days, and the payout sheet follows network pay', async () => {
   const dataFile = path.join(process.env.NAGA_NODE_HOME, 'fleet.json');
-  const { api, server } = createOperator({ dataFile, adminToken: ADMIN });
+  const owners = {};
+  const { api, server } = createOperator({ dataFile, adminToken: ADMIN, ownerOf: async (id) => owners[id] || null });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const url = 'http://127.0.0.1:' + server.address().port;
   const admin = (p) => fetch(url + p, { headers: { authorization: 'Bearer ' + ADMIN } });
@@ -55,6 +56,9 @@ test('a laptop enrolls, reports its days, and the payout sheet follows network p
     const node = new NagaNode({ cfg: Object.assign({}, DEFAULTS, { operatorUrl: url, model: 'SIPAG I' }), sdk: fakeSdk(chain) });
     node.setup('correct horse');
     await node.switchOn();
+    assert.equal(node.snapshot().operator.enrolled, false, 'peaq does not show this wallet as owner yet');
+    owners[node.id()] = node.snapshot().addresses.peaq;
+    await node.syncOperator();
     assert.equal(node.snapshot().operator.enrolled, true);
     assert.equal(node.snapshot().operator.error, null);
 
@@ -95,7 +99,9 @@ test('a laptop enrolls, reports its days, and the payout sheet follows network p
     const stale = Object.assign({}, forged, { sentAt: '2020-01-01T00:00:00.000Z' });
     assert.equal((await fetch(url + '/v1/reports', { method: 'POST', body: JSON.stringify(stale) })).status, 400);
     const steal = await sign(other, 'enroll', { machineId: node.id(), peaqAddress: other.address, solanaAddress: A, model: 'x', network: 'peaq-mainnet' });
-    assert.equal((await fetch(url + '/v1/machines', { method: 'POST', body: JSON.stringify(steal) })).status, 409);
+    assert.equal((await fetch(url + '/v1/machines', { method: 'POST', body: JSON.stringify(steal) })).status, 403, 'only the owner on peaq can enroll');
+    const unknown = await sign(other, 'enroll', { machineId: '1' + '0'.repeat(76), peaqAddress: other.address, solanaAddress: A, model: 'x', network: 'peaq-mainnet' });
+    assert.equal((await fetch(url + '/v1/machines', { method: 'POST', body: JSON.stringify(unknown) })).status, 404);
     assert.match(canonical('report', forged), /^naga-node:report\nday: /);
   } finally { server.close(); }
 });

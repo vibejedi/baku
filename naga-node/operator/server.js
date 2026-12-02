@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Naga's operator service: the fleet's index and its work record.
-// peaq does not list a fleet, and its work events are whatever the operator submits, so Naga keeps both here.
+// peaq lists an operator's machines (mcr.peaq.xyz/operator/<address>/machines) but keeps no work record, so Naga keeps
+// the fleet's enrollments and work here.
 //   POST /v1/machines        a laptop enrolls (signed with its peaq key)
 //   POST /v1/reports         a laptop reports one day of work (signed)
 //   GET  /v1/admin/fleet     every laptop and its totals                      (admin token)
@@ -15,9 +16,13 @@ import { verifyMessage } from 'viem';
 import { anchorless } from './validate.js';
 import { distribute } from './rewards.js';
 import { MAX_AGE_SECONDS, canonical } from '../src/report.js';
+import { DEFAULTS } from '../src/config.js';
+import { Peaq, loadSdk } from '../src/peaq.js';
 
-export function createOperator({ dataFile, adminToken, now = () => Date.now() }) {
+// ownerOf(machineId) answers with the machine NFT's owner on peaq, or null for a machine peaq does not know.
+export function createOperator({ dataFile, adminToken, ownerOf, now = () => Date.now() }) {
   if (!adminToken || adminToken.length < 24) throw new Error('Set an admin token of at least 24 characters.');
+  if (typeof ownerOf !== 'function') throw new Error('Give the operator a way to read machine owners on peaq (ownerOf).');
   const load = () => { try { return JSON.parse(fs.readFileSync(dataFile, 'utf8')); } catch (e) { return { machines: {}, reports: {} }; } };
   const save = (db) => { fs.mkdirSync(path.dirname(dataFile), { recursive: true }); const tmp = dataFile + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(db, null, 2), { mode: 0o600 }); fs.renameSync(tmp, dataFile); };
 
@@ -32,6 +37,11 @@ export function createOperator({ dataFile, adminToken, now = () => Date.now() })
   const api = {
     async enroll(body) {
       anchorless.enroll(body); await signed('enroll', body);
+      // The signer must own the machine on peaq: a valid signature from any wallet is not enough.
+      let owner;
+      try { owner = await ownerOf(body.machineId); } catch (e) { throw fail(503, 'Could not read peaq. Try again later.'); }
+      if (!owner) throw fail(404, 'peaq does not know this machine. Activate it first.');
+      if (owner.toLowerCase() !== body.peaqAddress.toLowerCase()) throw fail(403, 'This wallet does not own this machine on peaq.');
       const db = load(); const old = db.machines[body.machineId];
       if (old && old.peaqAddress.toLowerCase() !== body.peaqAddress.toLowerCase()) throw fail(409, 'This machine is already enrolled under another wallet.');
       db.machines[body.machineId] = { machineId: body.machineId, peaqAddress: body.peaqAddress, solanaAddress: body.solanaAddress, model: body.model, network: body.network, enrolledAt: (old && old.enrolledAt) || new Date(now()).toISOString(), lastSeenAt: new Date(now()).toISOString() };
@@ -108,7 +118,11 @@ export function createOperator({ dataFile, adminToken, now = () => Date.now() })
 function fail(status, message) { return Object.assign(new Error(message), { status }); }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {   // also true on Windows paths
-  const { server } = createOperator({ dataFile: process.env.NAGA_OPERATOR_DATA || './operator-data/fleet.json', adminToken: process.env.NAGA_OPERATOR_ADMIN_TOKEN || '' });
+  // Reads only: the SDK client wants a key, so it gets a random one that never signs or holds anything.
+  const cfg = Object.assign({}, DEFAULTS, process.env.NAGA_NODE_RPC_URL ? { rpcUrl: process.env.NAGA_NODE_RPC_URL } : {});
+  const readKey = '0x' + crypto.randomBytes(32).toString('hex');
+  const ownerOf = async (id) => { const m = await new Peaq(cfg, await loadSdk()).machine(readKey, id); return m ? m.owner : null; };
+  const { server } = createOperator({ dataFile: process.env.NAGA_OPERATOR_DATA || './operator-data/fleet.json', adminToken: process.env.NAGA_OPERATOR_ADMIN_TOKEN || '', ownerOf });
   const port = Number(process.env.PORT || 4848);
   server.listen(port, () => console.log('Naga operator service on port ' + port));
 }

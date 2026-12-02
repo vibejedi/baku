@@ -25,5 +25,8 @@
     ".": "./src/agent.js",
     "./trial": "./src/trial.js",
     "./server": "./src/server.js"
+  },
+  "overrides": {
+    "ws": "8.23.1"
   }
 }

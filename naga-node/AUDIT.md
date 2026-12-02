@@ -37,6 +37,7 @@ It is a prototype:
 | `operator/validate.js` | Shape checks on what machines send |
 | `tests/` | `node --test`; no network needed (peaq and the GPU are stand-ins) |
 | `docs/setup-lakan-windows.md` | Setup on a Windows laptop |
+| `docs/activate-and-list.md` | Activation on peaq and the machine.fun listing, from peaq's guide |
 | `README.md` | What works, what was checked against peaq mainnet, what peaq's docs change about the plan |
 
 ## Run it
@@ -46,7 +47,7 @@ Node.js 22 or newer.
 ```bash
 cd naga-node
 npm ci
-npm test                      # 13 tests
+npm test                      # 18 tests
 npm start                     # dashboard on http://127.0.0.1:4747
 NAGA_OPERATOR_ADMIN_TOKEN=<24+ chars> npm run operator     # operator service on :4848
 ```
@@ -72,6 +73,14 @@ Point `NAGA_NODE_HOME` at an empty folder to keep test runs away from a real wal
 - `GET /api/state` needs no token. It returns addresses, the machine ID and status, and never the phrase.
 - `POST /api/phrase` returns the phrase for the right passphrase. There is no rate limit or lockout on wrong
   passphrases; any process on the machine can try. scrypt cost is the only brake.
+- `POST /api/setup` with `restore: true` refuses an empty phrase; without `restore` it makes a new wallet.
+
+### 2b. Settings (`src/config.js`)
+
+- `config.json` holds the operator and manufacturer addresses. The manufacturer is written on chain once, at
+  activation, so a file that exists but cannot be parsed, or an address that is not `0x` plus 40 hex characters,
+  stops Naga Node with an error. A UTF-8 byte order mark (Notepad) is accepted; a lone `config.json.txt` is named.
+- The dashboard shows the manufacturer that activation will write, until the laptop is activated.
 
 ### 3. Activation on peaq (`src/agent.js` `activate`, `src/peaq.js`)
 
@@ -79,6 +88,13 @@ Point `NAGA_NODE_HOME` at an empty folder to keep test runs away from a real wal
 - Sent with `expectedMachineId` and a ceiling of the quoted bond plus 5%.
 - Refused locally if the chain read fails, the machine already exists, or an earlier activation was sent and not
   confirmed (`pendingActivation` lock). A receipt timeout keeps the lock; any other error clears it.
+- One activation at a time: `activationLock` takes a lock file (`activation.lock`, holding the process ID) before
+  any network call, so two dashboard tabs, or the dashboard and the command line, cannot both send. A lock left by
+  a process that is no longer running is removed.
+- `POST /api/clear-pending` clears the lock only after checking: if the machine is on chain the lock clears (a
+  refresh does this by itself); if the lock holds a transaction hash, the receipt must show it reverted; a lock
+  with no hash, a hash peaq does not know yet, or a successful transaction is refused.
+- SDK 0.14.1 returns only the activation's hash, not the approval's, so only that one is recorded.
 
 ### 4. Opt-in and heartbeat (`src/peaq.js`)
 
@@ -92,7 +108,8 @@ Point `NAGA_NODE_HOME` at an empty folder to keep test runs away from a real wal
   sorted `key: value` lines). Messages older than 10 minutes, or more than 10 minutes in the future, are refused.
   Within that window a message can be replayed; reports are idempotent per machine and day, so a replay overwrites
   the same row.
-- A machine ID is bound to the first wallet that enrolls it.
+- Enrollment checks peaq: the signing wallet must own the machine NFT (`ownerOf`, read through the SDK with a
+  throwaway key that never signs). An unknown machine is refused, and a machine ID is then bound to that wallet.
 - Admin endpoints take a bearer token compared in constant time. There is no TLS in the service itself: it must
   run behind HTTPS.
 - Network pay is set only by `api.setNetworkPay`, from a partner network's statement. A machine's report never
@@ -129,7 +146,9 @@ The rules it implements, as published on naga.industries/node:
 5. Can activation spend more than the quote, or be sent twice?
 6. Supply chain: `@peaqos/peaq-os-sdk` is third-party and large (about 21 MB unpacked); it ships PostHog telemetry,
    which `src/peaq.js` switches off with `PEAQOS_TELEMETRY=0` unless the variable is already set. `viem` and
-   `@scure/bip39` use `^` ranges in `package.json`; `package-lock.json` pins them.
+   `@scure/bip39` use `^` ranges in `package.json`; `package-lock.json` pins them. `ws` is overridden to 8.23.1: viem pins
+   8.21.0, which `npm audit` flags (a memory-exhaustion DoS on WebSocket pongs). Naga Node opens no WebSockets, so it
+   was not reachable; the override clears the audit.
 
 ## Known gaps (not built, or deliberately left)
 

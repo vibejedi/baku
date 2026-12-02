@@ -40,7 +40,9 @@ const passphrase = async (prompt = 'Passphrase: ') => process.env.NAGA_NODE_PASS
 const show = (o) => console.log(JSON.stringify(o, null, 2));
 
 const cmd = process.argv[2];
-const node = new NagaNode();
+let node;
+try { node = new NagaNode(); }
+catch (e) { console.error('naga-node: ' + e.message); process.exit(1); }   // e.g. a config.json it cannot read
 
 try {
   if (cmd === 'init') {
