@@ -294,6 +294,7 @@
              font: 600 14px var(--display); margin-bottom: 6px; }
   .step span:last-child { color: var(--muted); font-size: 12px; }
   .big-num { font: 600 34px/1.1 var(--display); color: var(--dim); }
+  .big-num.bond { color: var(--text); }
   .empty-state { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 26px 10px; }
   .empty-state .badge { margin-bottom: 4px; }
   .empty-state b { font: 600 16px var(--display); }
@@ -530,7 +531,7 @@
         <div class="label">Machine ID</div>
         <div id="id-empty">
           <div class="big-id muted-id">Not linked yet</div>
-          <p class="muted">This machine gets its Machine ID from the $NAGA tokens bonded to it on machinefun. Enter it here to link this PC.</p>
+          <p class="muted">This machine gets its Machine ID when a $50 (PHP 3,840) bond in $NAGA is placed on it on machinefun. Enter the ID here to link this PC.</p>
           <form id="link-form" class="link-form" autocomplete="off">
             <label>Machine ID<input id="in-mid" placeholder="As shown on machinefun" spellcheck="false" required></label>
             <label>Public wallet <span class="opt">(optional)</span><input id="in-wallet" placeholder="The address you bonded from" spellcheck="false"></label>
@@ -542,14 +543,14 @@
         <div id="id-linked" class="hidden">
           <div class="big-id" id="id-value">–</div>
           <div class="stat"><span>Wallet</span><b id="id-wallet">–</b></div>
-          <div class="stat"><span>Bonding</span><b class="pending-b">Not checked yet</b></div>
+          <div class="stat"><span>Machine bond · $50 (PHP 3,840)</span><b class="pending-b" id="id-bond">Not checked yet</b></div>
           <div class="stat"><span>Linked on</span><b id="id-when">–</b></div>
           <button class="btn sm" id="unlink">Unlink this machine</button>
         </div>
       </div>
       <div class="card s5 rise" style="--i:1">
-        <div class="label">Node status</div>
-        <div class="node-state"><span class="orb-state"></span><div><b>Not running</b><div class="muted" id="node-note">Node status will appear here once the Naga network is connected.</div></div></div>
+        <div class="label">Naga Node</div>
+        <div class="node-state"><span class="orb-state" id="node-orb"></span><div><b id="node-title">Not running</b><div class="muted" id="node-note">Node status will appear here once the Naga network is connected.</div></div></div>
         <div class="stat"><span>Uptime</span><b>–</b></div>
         <div class="stat"><span>Network</span><b>–</b></div>
         <div class="stat"><span>Last check-in</span><b>–</b></div>
@@ -557,10 +558,10 @@
       <div class="card s12 rise" style="--i:2">
         <div class="label">How it works</div>
         <div class="steps">
-          <div class="step"><span class="n">1</span><b>Bond $NAGA</b><span>Bond tokens to this machine on machinefun.</span></div>
+          <div class="step"><span class="n">1</span><b>Bond your machine</b><span>Place a $50 (PHP 3,840) bond in $NAGA on machinefun.</span></div>
           <div class="step"><span class="n">2</span><b>Get a Machine ID</b><span>Bonding gives this machine its own ID.</span></div>
           <div class="step"><span class="n">3</span><b>Link it here</b><span>Enter the ID so Baku knows which machine this is.</span></div>
-          <div class="step"><span class="n">4</span><b>Earn rewards</b><span>Rewards show up on the Rewards page.</span></div>
+          <div class="step"><span class="n">4</span><b>Earn USDC</b><span>Your Naga Node's rewards are paid out in USDC.</span></div>
         </div>
       </div>
     </div>
@@ -569,9 +570,9 @@
   <!-- ===================== REWARDS ===================== -->
   <section class="page hidden" id="page-rewards">
     <div class="grid" style="margin-top:8px; align-items:start">
-      <div class="card s4 rise"><div class="label">Total earned</div><div class="big-num">–</div><div class="muted">$NAGA</div></div>
-      <div class="card s4 rise" style="--i:1"><div class="label">This month</div><div class="big-num">–</div><div class="muted">$NAGA</div></div>
-      <div class="card s4 rise" style="--i:2"><div class="label">Bonded</div><div class="big-num">–</div><div class="muted">$NAGA</div></div>
+      <div class="card s4 rise"><div class="label">Total earned</div><div class="big-num">–</div><div class="muted">USDC</div></div>
+      <div class="card s4 rise" style="--i:1"><div class="label">This month</div><div class="big-num">–</div><div class="muted">USDC</div></div>
+      <div class="card s4 rise" style="--i:2"><div class="label">Machine bond</div><div class="big-num bond">$50</div><div class="muted" id="rw-bond">PHP 3,840 · not checked yet</div></div>
       <div class="card s12 rise" style="--i:3">
         <div class="label">Reward history</div>
         <div class="empty-state">

@@ -52,10 +52,13 @@ def status() -> dict:
         "linked_at": saved.get("linked_at"),
         # Not read from the network yet, so never reported as true or false.
         "bonded": None,
+        "bond": {"usd": 50, "php": 3840, "token": "NAGA"},
         "node": {"state": "not_available",
                  "note": "Node status will appear here once the Naga network is connected."},
         "rewards": {"available": False,
-                    "note": "Rewards will appear here once this machine is linked and bonded."},
+                    "currency": "USDC",
+                    "note": "Rewards are paid in USDC. They will appear here once this machine "
+                            "is linked and bonded."},
     }
 
 
