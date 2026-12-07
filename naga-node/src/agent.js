@@ -54,7 +54,8 @@ export class NagaNode {
       const p = await this.peaq();
       const machine = await p.machine(keys.evmPrivateKey, this.id());
       // The chain answered: keep the machine and clear the lock even if the opt-in API below fails.
-      this.remote = Object.assign({}, this.remote, { machine, monetization: machine ? this.remote.monetization : null });
+      // A status read before activation says nothing about the machine now: unknown until the opt-in API answers.
+      this.remote = Object.assign({}, this.remote, { machine, monetization: machine && this.remote.machine ? this.remote.monetization : (machine ? undefined : null) });
       const pending = machine && this.state().pendingActivation;
       if (pending) this.save({ pendingActivation: undefined, activation: Object.assign({ at: new Date().toISOString(), confirmedBy: 'the chain shows the machine' }, /^0x[0-9a-fA-F]{64}$/.test(pending) ? { transactionHash: pending } : {}) });
       const monetization = machine ? await p.monetization(this.id()) : null;
@@ -120,14 +121,21 @@ export class NagaNode {
 
   /**
    * Clears the "already sent" lock, only after checking what the chain says about it.
-   * It clears only the hash it checked: if another tab or the CLI started a new activation meanwhile, that lock stays.
+   * It holds the activation lock file while it checks, so no window or command can start an activation meanwhile,
+   * and it clears only the hash it checked.
    */
   async clearPending() {
+    if (!this.state().pendingActivation) { await this.refresh(); return this.snapshot(); }
+    const release = this.activationLock();
+    try { return await this.checkPending(); } finally { release(); }
+  }
+
+  async checkPending() {
     const pending = this.state().pendingActivation;
-    await this.refresh();                                        // clears the lock by itself when the machine is on chain
     if (!pending) return this.snapshot();
-    if (this.remote.error) throw new Error('Could not read the chain: ' + this.remote.error);
+    await this.refresh();                                        // clears the lock by itself when the machine is on chain
     if (this.state().pendingActivation !== pending) return this.snapshot();
+    if (this.remote.error) throw new Error('Could not read the chain: ' + this.remote.error);
     const hash = /^0x[0-9a-fA-F]{64}$/.test(pending) ? pending : null;
     if (!hash) throw new Error('The lock holds no transaction hash (' + pending + '), so Naga Node cannot check it. Look up this laptop\'s peaq address on peaq.subscan.io and send Naga what you find. Do not activate again.');
     const p = await this.peaq();
@@ -135,7 +143,7 @@ export class NagaNode {
     if (!receipt) throw new Error('peaq has no result for ' + hash + ' yet. It may still go through: wait, and do not send again.');
     const approvalOnly = receipt.status === 'success' && receipt.to && receipt.to.toLowerCase() !== p.activationContract().toLowerCase();
     if (receipt.status === 'success' && !approvalOnly) throw new Error('Transaction ' + hash + ' succeeded, but peaq does not show this machine yet. Check again in a few minutes.');
-    if (this.state().pendingActivation !== pending) return this.snapshot();   // a new activation started while peaq answered
+    if (this.state().pendingActivation !== pending) return this.snapshot();   // changed while peaq answered: leave it
     // A reverted activation, or a bond approval whose activation was never sent: activating again is safe.
     this.save({ pendingActivation: undefined, [approvalOnly ? 'approval' : 'failedActivation']: { transactionHash: hash, at: new Date().toISOString() } });
     return this.snapshot();

@@ -262,10 +262,15 @@ test('checking an old hash never clears a newer activation', async () => {
   node.save({ pendingActivation: old });
   const check = node.clearPending();
   while (!answer) await new Promise((r) => setImmediate(r));
-  node.save({ pendingActivation: fresh });                     // another tab cleared the old hash and sent a new activation
+  // While the old hash is being checked, no window or command can start an activation.
+  const other = new NagaNode({ cfg: cfg(), sdk }); other.keys = node.keys;
+  await assert.rejects(other.clearPending(), /already being activated|Another Naga Node/);
+  await assert.rejects(node.activate(), /already being activated|Another Naga Node/);
+  node.save({ pendingActivation: fresh });                     // a value written outside Naga Node's locks still survives
   answer({ status: 'reverted', to: MSS });
   await check;
   assert.equal(node.state().pendingActivation, fresh);
+  assert.ok(!fs.existsSync(file('activation.lock')), 'the lock is released');
   // With nothing pending, the button still reads the chain.
   node.save({ pendingActivation: undefined });
   chain.machine = { owner: '0xOwner', controller: '0xOp', subscription: { tier: 0, periodStart: 1n, periodEnd: 1800000000n }, isHomedLocally: true };

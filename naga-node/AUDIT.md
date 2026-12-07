@@ -96,10 +96,15 @@ Point `NAGA_NODE_HOME` at an empty folder to keep test runs away from a real wal
   only after checking: if the machine is on chain the lock clears (a
   refresh does this by itself); if the lock holds a transaction hash, the receipt must show it reverted; a lock
   with no hash, a hash peaq does not know yet, or a successful activation is refused. A successful transaction to any
-  other contract was the bond approval, whose activation was never sent: the lock clears. It clears only the hash it
-  checked, so a newer activation started meanwhile keeps its lock. With nothing pending the button reads the chain.
+  other contract was the bond approval, whose activation was never sent: the lock clears. The check holds
+  `activation.lock` while it runs, so no window or command can start an activation meanwhile, and it clears only the
+  hash it checked. With nothing pending the button reads the chain.
 - On success SDK 0.15.0 returns the activation's hash, which is recorded. On an error it can carry the approval's hash
-  or a reverted activation's hash; Naga Node keeps either as the pending lock.
+  (the activation was then never sent) or the activation's hash (its receipt did not arrive in time, or it reverted);
+  Naga Node keeps either as the pending lock.
+- Open: if peaq accepts the signed activation but the answer never reaches the laptop, the SDK's error carries no hash
+  and the lock clears. If the chain does not show the machine yet, a second press could send a second activation.
+  The guide says to press **Activate this laptop** once and check on peaq.subscan.io after any error.
 - A refresh that finds the machine on chain clears the lock even if peaq's opt-in API fails in the same refresh.
 
 ### 4. Opt-in and heartbeat (`src/peaq.js`)

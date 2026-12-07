@@ -149,8 +149,8 @@ heartbeat right away, then every 60 seconds while the dashboard runs and the wal
 accepted** moves forward when it works. On the public Naga Industries page, open **Machines** and click the laptop
 to read its presence; close and reopen the row to read it again. machine.fun reuses a reading for up to 5 minutes,
 and peaq marks a laptop offline 3 minutes after its last heartbeat, so a change can take up to about 8 minutes to
-show. **Turn Naga Node off** stops the heartbeat and asks peaq to opt the laptop out. If that request fails, the
-dashboard says so; turn it on and off again to retry.
+show. **Turn Naga Node off** stops the heartbeat and, when peaq shows the laptop opted in, asks peaq to opt it out. If
+that request fails, the dashboard says so; turn it on and off again to retry.
 
 A newly activated laptop shows the rating `Provisioned` and no events on machine.fun. Heartbeats do not add events,
 and a laptop running Naga Node earns nothing today.
@@ -164,6 +164,7 @@ and a laptop running Naga Node earns nothing today.
 | `Reload the page and try again.` | Naga Node was restarted. Reload the page and unlock again |
 | `Another Naga Node window or command is activating this laptop` or `This laptop is already being activated` | Use one dashboard tab and no second command. Wait for the other activation to finish |
 | Activation fails right after the approval | Send Naga the message and any hash shown before sending more PEAQ |
+| Any other error after pressing **Activate this laptop** | Before pressing it again, look up the laptop's peaq address on peaq.subscan.io. If it shows a transaction to `0xcD1917FB2a56459AcA34FDD118e08776dE0890f2` (peaq's activation contract) from the last few minutes, do not press it again: send Naga the message |
 | **Activation sent, not confirmed** | Do not activate again. Check on peaq.subscan.io first (end of Part 1) |
 | A different Machine ID after a reinstall | Stop. Put `anchor.json` back in `%USERPROFILE%\.naga-node` first, and keep the machine type `Laptop` |
 | machine.fun: `peaq does not know that machine` | The ID has a typo, or machine.fun has not picked up the activation yet. See Part 1, step 7 |

@@ -127,7 +127,7 @@ Update, 7 December 2026: peaq's upgrade on 2 December changed the transfer call,
 now pins 0.15.0. Activation also sends peaq's registry fan-out fee, which the balance check now counts (0 PEAQ on
 mainnet today). A quote and a simulated activation on mainnet on 7 December: Entry tier bond 0.9309 PEAQ, 1.0809 PEAQ
 needed with the gas margin. SDK 0.15.0 retired the testnet record `agung-2026-08-28`: a laptop whose `config.json` or
-`NAGA_NODE_DEPLOYMENT` still names it stops with `DEPLOYMENT_RETIRED`. Set it to `peaq-mainnet`.
+`NAGA_NODE_DEPLOYMENT` still names it gets `DEPLOYMENT_RETIRED` on every chain read. Set it to `peaq-mainnet`.
 
 ## What the peaq docs say that changes our plan
 
