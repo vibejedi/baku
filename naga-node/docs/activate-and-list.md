@@ -112,9 +112,10 @@ npm start
 If the dashboard says **Activation sent, not confirmed**, do not press **Activate this laptop** again. The activation
 may still go through. A hash in the message can belong to the approval or to the activation; sometimes there is
 none. Look up the hash, or else the laptop's peaq address, on peaq.subscan.io. Then click **Check the chain again**.
-If the machine is on peaq, the message clears. If the activation's transaction failed, Naga Node clears the message
-and keeps the hash: send Naga the full message, the Machine ID and the laptop's peaq address before activating
-again. In every other case it says what it found; wait and do not send again.
+If the machine is on peaq, the message clears. If the activation's transaction failed, Naga Node clears the message:
+send Naga the full message, the Machine ID and the laptop's peaq address before activating again. If the hash was the
+approval and it went through, the activation was never sent: the message clears and **Activate this laptop** is safe
+to press once. In every other case it says what it found; wait and do not send again.
 
 ## Part 2: List the laptop on machine.fun
 
@@ -148,7 +149,8 @@ heartbeat right away, then every 60 seconds while the dashboard runs and the wal
 accepted** moves forward when it works. On the public Naga Industries page, open **Machines** and click the laptop
 to read its presence; close and reopen the row to read it again. machine.fun reuses a reading for up to 5 minutes,
 and peaq marks a laptop offline 3 minutes after its last heartbeat, so a change can take up to about 8 minutes to
-show. **Turn Naga Node off** stops the heartbeat and opts the laptop out.
+show. **Turn Naga Node off** stops the heartbeat and asks peaq to opt the laptop out. If that request fails, the
+dashboard says so; turn it on and off again to retry.
 
 A newly activated laptop shows the rating `Provisioned` and no events on machine.fun. Heartbeats do not add events,
 and a laptop running Naga Node earns nothing today.

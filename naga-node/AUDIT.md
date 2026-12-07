@@ -95,8 +95,12 @@ Point `NAGA_NODE_HOME` at an empty folder to keep test runs away from a real wal
 - `POST /api/clear-pending` (the dashboard's **Check the chain again** while an activation is pending) clears the lock
   only after checking: if the machine is on chain the lock clears (a
   refresh does this by itself); if the lock holds a transaction hash, the receipt must show it reverted; a lock
-  with no hash, a hash peaq does not know yet, or a successful transaction is refused.
-- SDK 0.15.0 returns only the activation's hash, not the approval's, so only that one is recorded.
+  with no hash, a hash peaq does not know yet, or a successful activation is refused. A successful transaction to any
+  other contract was the bond approval, whose activation was never sent: the lock clears. It clears only the hash it
+  checked, so a newer activation started meanwhile keeps its lock. With nothing pending the button reads the chain.
+- On success SDK 0.15.0 returns the activation's hash, which is recorded. On an error it can carry the approval's hash
+  or a reverted activation's hash; Naga Node keeps either as the pending lock.
+- A refresh that finds the machine on chain clears the lock even if peaq's opt-in API fails in the same refresh.
 
 ### 4. Opt-in and heartbeat (`src/peaq.js`)
 

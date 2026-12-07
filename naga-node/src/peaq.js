@@ -73,7 +73,10 @@ export class Peaq {
     return { owner: s.owner, controller: s.controller, tier: TIERS[s.subscription.tier], periodEnd: Number(s.subscription.periodEnd), homedOnPeaq: s.isHomedLocally };
   }
 
-  /** A transaction's outcome on peaq: { status: 'success' | 'reverted' }, or null while peaq has none. */
+  /** The contract an activation is sent to. A pending hash sent anywhere else was the bond approval. */
+  activationContract() { return this.sdk.resolveDeployment(this.cfg.deploymentId).contracts.machineStateAndSync; }
+
+  /** A transaction's outcome on peaq: { status: 'success' | 'reverted', to }, or null while peaq has none. */
   async receipt(hash) {
     if (this.sdk.receiptForTests) return this.sdk.receiptForTests(hash);
     try { return await createPublicClient({ transport: http(this.cfg.rpcUrl) }).getTransactionReceipt({ hash }); }

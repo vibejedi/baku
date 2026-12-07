@@ -82,7 +82,7 @@ node bin/naga-node.js trial report --kwh 0.23           # or --csv
 Networks: `salad` and `ionet` (GPU), `grass`, `teneo` and `honeygain` (bandwidth). A bandwidth network can run beside a GPU one.
 
 Limits, stated plainly:
-- **Earnings are typed in by a person** from each network's dashboard. None of the five offers a public way to read them.
+- **Earnings are typed in by a person** from each network's dashboard. Naga Node does not read them from the networks.
 - **Power is the GPU alone**, from `nvidia-smi`. The whole machine draws more, so the true net is lower. Some laptops report no GPU power at all; the report then shows hours and earnings only.
 - **This is a measuring tool, not an integration.** Building a network into Naga Node for customers needs that network's agreement and its developer kit.
 
@@ -126,7 +126,8 @@ now pins 0.14.1, which needs no other code change. A quote on 1 December: Entry 
 Update, 7 December 2026: peaq's upgrade on 2 December changed the transfer call, and SDK 0.15.0 follows it. Naga Node
 now pins 0.15.0. Activation also sends peaq's registry fan-out fee, which the balance check now counts (0 PEAQ on
 mainnet today). A quote and a simulated activation on mainnet on 7 December: Entry tier bond 0.9309 PEAQ, 1.0809 PEAQ
-needed with the gas margin.
+needed with the gas margin. SDK 0.15.0 retired the testnet record `agung-2026-08-28`: a laptop whose `config.json` or
+`NAGA_NODE_DEPLOYMENT` still names it stops with `DEPLOYMENT_RETIRED`. Set it to `peaq-mainnet`.
 
 ## What the peaq docs say that changes our plan
 

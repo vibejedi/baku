@@ -31,13 +31,15 @@ function fakeSdk(chain) {
   }
   return {
     calls, PeaqosClient, MAX_HEARTBEAT_INTERVAL_MS: 120000,
+    resolveDeployment: () => ({ contracts: { machineStateAndSync: MSS } }),
     eip191SignerFromPrivateKey: (k) => ({ k }),
-    getMonetization: async () => ({ status: chain.monetization }),
+    getMonetization: async () => { if (chain.monetizationDown) throw new Error('opt-in API down'); return { status: chain.monetization }; },
     optIn: async (cfg, id) => { calls.push(['optIn', id]); chain.monetization = 'OPTED_IN'; return { status: 'OPTED_IN' }; },
     optOut: async (cfg, id) => { calls.push(['optOut', id]); chain.monetization = 'OPTED_OUT'; return { status: 'OPTED_OUT' }; },
     HeartbeatClient: class { start(c) { calls.push(['hbStart', c]); chain.hb = c; } stop() { calls.push(['hbStop']); chain.hb = null; } },
   };
 }
+const MSS = '0xcD1917FB2a56459AcA34FDD118e08776dE0890f2';
 const world = (over = {}) => Object.assign({ bond: 800000000000000000n, balance: 0n, machine: null, monetization: 'PENDING', hb: null }, over);
 const cfg = (over = {}) => Object.assign({}, DEFAULTS, over);
 
@@ -227,18 +229,47 @@ test('clearing a stuck activation checks the transaction first', async () => {
   await assert.rejects(node.clearPending(), /no transaction hash/);
   node.save({ pendingActivation: hash });
   await assert.rejects(node.clearPending(), /no result .* yet/);
-  receipts[hash] = { status: 'success' };
+  receipts[hash] = { status: 'success', to: MSS.toLowerCase() };
   await assert.rejects(node.clearPending(), /succeeded, but peaq does not show/);
-  receipts[hash] = { status: 'reverted' };
+  receipts[hash] = { status: 'reverted', to: MSS };
   await node.clearPending();
   assert.equal(node.snapshot().pendingActivation, null);
   assert.equal(node.state().failedActivation.transactionHash, hash);
-  // When the machine shows up on chain, the lock clears by itself.
+  // A bond approval that confirmed late: the activation was never sent, so the lock clears.
+  const approval = '0x' + 'cd'.repeat(32);
+  node.save({ pendingActivation: approval });
+  receipts[approval] = { status: 'success', to: '0x' + '11'.repeat(20) };
+  await node.clearPending();
+  assert.equal(node.snapshot().pendingActivation, null);
+  assert.equal(node.state().approval.transactionHash, approval);
+  // When the machine shows up on chain, the lock clears by itself, even with the opt-in API down.
   node.save({ pendingActivation: hash });
   chain.machine = { owner: '0xOwner', controller: '0xOp', subscription: { tier: 0, periodStart: 1n, periodEnd: 1800000000n }, isHomedLocally: true };
+  chain.monetizationDown = true;
   await node.refresh();
   assert.equal(node.snapshot().pendingActivation, null);
+  assert.equal(node.snapshot().activated, true);
   assert.equal(node.state().activation.transactionHash, hash);
+});
+
+test('checking an old hash never clears a newer activation', async () => {
+  reset();
+  const old = '0x' + 'ab'.repeat(32); const fresh = '0x' + 'ef'.repeat(32);
+  let answer;
+  const chain = world({ balance: 10n ** 18n });
+  const sdk = Object.assign(fakeSdk(chain), { receiptForTests: () => new Promise((r) => { answer = r; }) });
+  const node = new NagaNode({ cfg: cfg(), sdk }); node.setup('correct horse', PHRASE);
+  node.save({ pendingActivation: old });
+  const check = node.clearPending();
+  while (!answer) await new Promise((r) => setImmediate(r));
+  node.save({ pendingActivation: fresh });                     // another tab cleared the old hash and sent a new activation
+  answer({ status: 'reverted', to: MSS });
+  await check;
+  assert.equal(node.state().pendingActivation, fresh);
+  // With nothing pending, the button still reads the chain.
+  node.save({ pendingActivation: undefined });
+  chain.machine = { owner: '0xOwner', controller: '0xOp', subscription: { tier: 0, periodStart: 1n, periodEnd: 1800000000n }, isHomedLocally: true };
+  assert.equal((await node.clearPending()).activated, true);
 });
 
 test('the dashboard shows the manufacturer that activation will write', () => {
