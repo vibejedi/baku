@@ -123,6 +123,11 @@ Update, 1 December 2026: peaq's contract upgrade on 24 November broke SDK 0.12.0
 now pins 0.14.1, which needs no other code change. A quote on 1 December: Entry tier bond 0.9019 PEAQ. The gas margin is now
 0.15 PEAQ: an activation with Naga's DID document needs about 0.09 PEAQ of gas, plus a one-time approval for the bond.
 
+Update, 7 December 2026: peaq's upgrade on 2 December changed the transfer call, and SDK 0.15.0 follows it. Naga Node
+now pins 0.15.0. Activation also sends peaq's registry fan-out fee, which the balance check now counts (0 PEAQ on
+mainnet today). A quote and a simulated activation on mainnet on 7 December: Entry tier bond 0.9309 PEAQ, 1.0809 PEAQ
+needed with the gas margin.
+
 ## What the peaq docs say that changes our plan
 
 Read on 14 November 2026 from docs.peaq.xyz (peaqOS, SDK 0.12.0).
@@ -147,7 +152,7 @@ Read on 14 November 2026 from docs.peaq.xyz (peaqOS, SDK 0.12.0).
 6. **No operator-paid activation.** The account that signs the activation owns the machine and pays. For a
    fleet, each laptop signs its own activation and Naga's operator address is its controller: it can suspend,
    resume, renew and update the DID, and cannot move the machine. Naga funds each laptop's wallet first
-   (about 1 PEAQ at Entry, bond and gas) from a PEAQ wallet. The Gas Station (2FA) covers gas only, not the bond.
+   (about 1.1 PEAQ at Entry, bond and gas) from a PEAQ wallet. The Gas Station (2FA) covers gas only, not the bond.
 7. **A wiped drive is worse than the site says.** The machine ID comes from the laptop's serial, and an ID can
    be activated once. If the wallet is lost, the same laptop cannot be activated again under that ID, and Naga
    as controller cannot move the machine NFT. The recovery phrase is the only way back.

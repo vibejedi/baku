@@ -20,7 +20,7 @@ function fakeSdk(chain) {
   const calls = [];
   class PeaqosClient {
     constructor(c) { this.c = c; }
-    async previewMachineActivation(p) { calls.push(['preview', p]); return { machineId: machineId(p.machineType, p.credentialSubject), tier: p.tier, controller: p.controller, bondAmount: chain.bond, voucherCredit: 0n, netPeaqAmount: chain.bond, balance: chain.balance }; }
+    async previewMachineActivation(p) { calls.push(['preview', p]); return { machineId: machineId(p.machineType, p.credentialSubject), tier: p.tier, controller: p.controller, bondAmount: chain.bond, voucherCredit: 0n, netPeaqAmount: chain.bond, balance: chain.balance, registryPushFee: chain.fee ?? 0n }; }
     async activateMachine(p) {
       calls.push(['activate', p]);
       if (chain.failActivation) throw chain.failActivation;
@@ -84,6 +84,9 @@ test('activation: refuses without funds, sends once, never twice', async () => {
   const node = new NagaNode({ cfg: cfg({ operator: '0x1111111111111111111111111111111111111111' }), sdk });
   node.setup('correct horse', PHRASE); machineAnchor('NAGA-SN-0002');
   await assert.rejects(node.activate(), /needs 0\.95 more PEAQ/);
+  chain.fee = 10n ** 17n;                                         // the registry fan-out fee counts on top of the bond
+  await assert.rejects(node.activate(), /needs 1\.05 more PEAQ/);
+  chain.fee = 0n;
   assert.ok(!sdk.calls.some((c) => c[0] === 'activate'), 'nothing was sent');
 
   chain.balance = 10n ** 18n;

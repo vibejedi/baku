@@ -26,7 +26,7 @@ It is a prototype:
 | `src/agent.js` | `NagaNode`, the engine: wallet, activation, the on/off switch, heartbeat, work log, reporting to the operator |
 | `src/vault.js` | Wallet: BIP-39 phrase, key derivation, encryption at rest |
 | `src/anchor.js` | The machine anchor (hashed serial) and machine ID |
-| `src/peaq.js` | Every call to peaq, through `@peaqos/peaq-os-sdk` 0.14.1 |
+| `src/peaq.js` | Every call to peaq, through `@peaqos/peaq-os-sdk` 0.15.0 |
 | `src/report.js` | The signed messages a machine sends to the operator |
 | `src/server.js` | The local dashboard's HTTP server |
 | `src/trial.js` | The DePIN trial: timekeeping, GPU sampling, earnings report |
@@ -94,7 +94,7 @@ Point `NAGA_NODE_HOME` at an empty folder to keep test runs away from a real wal
 - `POST /api/clear-pending` clears the lock only after checking: if the machine is on chain the lock clears (a
   refresh does this by itself); if the lock holds a transaction hash, the receipt must show it reverted; a lock
   with no hash, a hash peaq does not know yet, or a successful transaction is refused.
-- SDK 0.14.1 returns only the activation's hash, not the approval's, so only that one is recorded.
+- SDK 0.15.0 returns only the activation's hash, not the approval's, so only that one is recorded.
 
 ### 4. Opt-in and heartbeat (`src/peaq.js`)
 

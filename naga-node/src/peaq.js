@@ -45,7 +45,8 @@ export class Peaq {
   async preview(privateKey, params) {
     const p = await this.client(privateKey).previewMachineActivation(params);
     const gasMargin = 150_000_000_000_000_000n;                   // 0.15 PEAQ: an activation with Naga's DID document needs about 0.09 on mainnet, plus the approval
-    const needed = p.netPeaqAmount + gasMargin;
+    // SDK 0.15.0 sends peaq's registry fan-out fee with the activation, on top of the bond (0 on mainnet on 7 December 2026).
+    const needed = p.netPeaqAmount + p.registryPushFee + gasMargin;
     return {
       machineId: p.machineId.toString(), tier: TIERS[p.tier], controller: p.controller,
       bond: peaq(p.bondAmount), voucher: peaq(p.voucherCredit), net: peaq(p.netPeaqAmount), netWei: p.netPeaqAmount.toString(),
