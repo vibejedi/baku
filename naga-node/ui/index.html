@@ -177,7 +177,8 @@ $('wrote').onchange = () => { $('b-wrote').disabled = !$('wrote').checked; };
 $('b-wrote').onclick = () => { $('words').innerHTML = ''; showingPhrase = false; $('wrote').checked = false; $('b-wrote').disabled = true; load(); };
 $('f-unlock').onsubmit = (e) => { e.preventDefault(); act(async () => { await api('/api/unlock', { passphrase: $('pu').value }); $('pu').value = ''; }, 'Unlocking and reading the chain.'); };
 $('b-lock').onclick = () => act(() => api('/api/lock', {}));
-$('b-refresh').onclick = () => act(() => api('/api/refresh', {}), 'Reading the chain.');
+// With an activation waiting to confirm, also check its transaction: a reverted one clears the lock.
+$('b-refresh').onclick = () => act(() => api(state && state.pendingActivation ? '/api/clear-pending' : '/api/refresh', {}), 'Reading the chain.');
 $('b-switch').onclick = () => act(() => api(state.switch === 'on' && state.heartbeat.running ? '/api/off' : '/api/on', {}), 'Talking to peaq.');
 $('b-quote').onclick = () => act(async () => {
   const q = await api('/api/preview', {});

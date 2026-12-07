@@ -82,7 +82,7 @@ node bin/naga-node.js trial report --kwh 0.23           # or --csv
 Networks: `salad` and `ionet` (GPU), `grass`, `teneo` and `honeygain` (bandwidth). A bandwidth network can run beside a GPU one.
 
 Limits, stated plainly:
-- **Earnings are typed in by a person** from each network's dashboard. None of the four offers a public way to read them.
+- **Earnings are typed in by a person** from each network's dashboard. None of the five offers a public way to read them.
 - **Power is the GPU alone**, from `nvidia-smi`. The whole machine draws more, so the true net is lower. Some laptops report no GPU power at all; the report then shows hours and earnings only.
 - **This is a measuring tool, not an integration.** Building a network into Naga Node for customers needs that network's agreement and its developer kit.
 
@@ -138,7 +138,8 @@ Read on 14 November 2026 from docs.peaq.xyz (peaqOS, SDK 0.12.0).
    On peaqOS, "bonded" means the PEAQ tier bond.
 2. **Home the laptops on peaq, not Solana.** A machine homed on Solana is refused the monetization opt-in
    (`SOLANA_MONETIZATION_UNVERIFIED`). So the laptop's identity sits on peaq and only its rewards address is on
-   Solana. This app does that.
+   Solana. This app does that. (Since SDK 0.15.0, peaq accepts the opt-in for a Solana-homed machine on mainnet,
+   signed by its Solana owner. Staying on peaq is still the simpler setup for Naga Node.)
 3. **peaqOS supplies no bandwidth work.** Monetize v1 covers one kind of work, compute, through one network,
    Akash, and calls itself an early release that is "not yet hardened for production scale". An Akash provider
    needs a server setup (Kubernetes, a public address), which a consumer laptop on home internet is not. Paid

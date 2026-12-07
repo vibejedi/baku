@@ -1,7 +1,7 @@
 # Naga Node on a LAKAN (Windows 11, RTX 4060)
 
 A step-by-step setup for testing Naga Node and the DePIN trial on a Naga laptop. Written 1 December 2026.
-Nothing here has run on Windows yet: this guide is also that first test. Send a screenshot after steps 3, 4 and 5.
+Only the tests and the GPU reading have run on Windows so far (1 December): this guide is also the first full test. Send a screenshot after steps 3, 4 and 5.
 
 ## 1. Prepare the laptop (15 minutes)
 
@@ -49,8 +49,9 @@ If you cloned the old `Naga-Industries` repository before, use this one from now
 node bin/naga-node.js trial gpu
 ```
 
-Expected: the GPU's name, its watts, load and temperature. If watts shows `null`, the laptop hides its GPU power;
-the trial still counts hours and earnings. **Send a screenshot.**
+Expected: the GPU's name, its watts, load and temperature. If watts shows `null`, the laptop hides its GPU power,
+or (with `ignoredWatts`) the driver reported a draw the card cannot reach and Naga Node dropped it; the trial still
+counts hours and earnings. **Send a screenshot.**
 
 ## 5 and 6. Wallet, activation and the machine.fun listing
 
@@ -74,7 +75,7 @@ account. Use a separate email for each network. Never type a recovery phrase int
 installs Docker Desktop and needs virtualization switched on; follow io.net's own Windows guide. Honeygain, Grass and
 Teneo send other people's traffic through your connection: use your home internet, and check your provider's terms.
 
-**Run** with three PowerShell windows in `naga-DePIN-Baku\naga-node`:
+**Run** with two PowerShell windows in `naga-DePIN-Baku\naga-node`:
 
 ```powershell
 # Window 1: keep open the whole week. It counts the time and reads the GPU every minute.
@@ -97,7 +98,7 @@ peso rate, about 0.22):
 
 ```powershell
 node bin/naga-node.js trial report --kwh 0.22
-node bin/naga-node.js trial report --kwh 0.22 --csv > week1.csv
+node bin/naga-node.js trial report --kwh 0.22 --csv | Out-File -Encoding utf8 week1.csv
 ```
 
 **Send me `week1.csv` and a screenshot of each network's dashboard.** I post them on naga.industries/dev as
@@ -109,7 +110,7 @@ measured results.
 |---|---|
 | `npm` "running scripts is disabled" | `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` |
 | `trial gpu`: No NVIDIA GPU found | Reinstall the NVIDIA driver; check `nvidia-smi` works in PowerShell |
-| Watts show `null` | Switch to discrete GPU mode (step 1.4) |
+| Watts show `null` | Switch to discrete GPU mode (step 1.4). With `ignoredWatts`, the driver's reading was impossible and was dropped |
 | Dashboard does not open | Is the `npm start` window still open? Use exactly http://127.0.0.1:4747 |
 | `Already watching in another window` | One `trial watch` is already running. Use that one |
 | GPU temperature stays in the high 80s | Raise the laptop on a stand, or stop the GPU network |
