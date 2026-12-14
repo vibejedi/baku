@@ -8,7 +8,7 @@
 // way to read that for you, and a figure we cannot check is better entered by a person than guessed.
 import { execFile, spawn } from 'node:child_process';
 import fs from 'node:fs';
-import { file, readJson, writeJson } from './config.js';
+import { file, home, readJson, writeJson } from './config.js';
 
 export const NETWORKS = Object.freeze({
   salad:  { name: 'Salad',  uses: 'gpu' },
@@ -92,8 +92,42 @@ export class Trial {
     fs.appendFileSync(file('trial-log.jsonl'), JSON.stringify(row) + '\n');
     return row;
   }
-  watch() { if (!this.timer) { this.timer = setInterval(() => this.sample().catch(() => {}), this.intervalMs); this.timer.unref && this.timer.unref(); } }
-  unwatch() { clearInterval(this.timer); this.timer = null; }
+  /**
+   * One sampler for the whole machine: two would count every minute twice. The sampler holds trial-watch.lock (its
+   * process ID). Returns the process ID of another live sampler, or null once this process holds the lock.
+   */
+  claimWatch(pid = process.pid) {
+    const lock = file('trial-watch.lock');
+    try {
+      const other = Number(fs.readFileSync(lock, 'utf8'));
+      if (other && other !== pid) { process.kill(other, 0); return other; }   // throws when that process is gone
+    } catch (e) { /* no lock, or a stale one */ }
+    fs.mkdirSync(home(), { recursive: true, mode: 0o700 }); fs.writeFileSync(lock, String(pid));
+    return null;
+  }
+  releaseWatch(pid = process.pid) {
+    const lock = file('trial-watch.lock');
+    try { if (Number(fs.readFileSync(lock, 'utf8')) === pid) fs.rmSync(lock); } catch (e) { /* gone */ }
+  }
+  /** Who is counting the time: this process, another one (its process ID), or nobody. */
+  watcher() {
+    if (this.timer) return 'here';
+    try { const pid = Number(fs.readFileSync(file('trial-watch.lock'), 'utf8')); process.kill(pid, 0); return pid; } catch (e) { return null; }
+  }
+
+  /** Sample every minute while a network runs, unless another process (a "trial watch" window) already does. */
+  watch() {
+    if (this.timer || this.claimWatch() !== null) return;
+    this.timer = setInterval(() => this.sample().catch(() => {}), this.intervalMs); this.timer.unref && this.timer.unref();
+  }
+  unwatch() { if (this.timer) { clearInterval(this.timer); this.timer = null; this.releaseWatch(); } }
+
+  /** What the Control Center shows: every network, whether it runs, whether the trial can launch its client. */
+  apps() {
+    const s = this.state();
+    return Object.entries(NETWORKS).map(([id, n]) => ({ id, name: n.name, uses: n.uses, running: !!s.running[id],
+      since: s.running[id] ? s.running[id].since : null, launches: !!s.commands[id] }));
+  }
 
   /** What a network's own dashboard says you earned that day. usd is its dollar value on the day. */
   earn(id, day, amount, unit, usd) {

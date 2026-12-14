@@ -86,7 +86,10 @@ Limits, stated plainly:
 - **Power is the GPU alone**, from `nvidia-smi`. The whole machine draws more, so the true net is lower. Some laptops report no GPU power at all; the report then shows hours and earnings only.
 - **This is a measuring tool, not an integration.** Building a network into Naga Node for customers needs that network's agreement and its developer kit.
 
-Step-by-step setup on a LAKAN with Windows: [`docs/setup-lakan-windows.md`](docs/setup-lakan-windows.md).
+The Baku Control Center (`../baku/control-center`, added 14 December 2026) runs the trial from a page: its Apps tab
+starts and stops networks, its Claim tab records earnings and shows the net, its Check tab reads the GPU and peaqOS.
+
+Step-by-step setup on Windows (the Anito first, then the LAKAN): [`docs/setup-lakan-windows.md`](docs/setup-lakan-windows.md).
 
 ## Building Naga Node into the Baku app (owner's plan, 1 December 2026)
 
@@ -97,6 +100,8 @@ Naga Node will live inside the Baku app. What that means for the code, so nothin
    so a Baku app written in JavaScript (Electron) can import it directly. A Baku app written in Rust (Tauri) or
    native code would talk to the local service instead; that needs a way for a local app to authenticate, since
    today the token lives only in the dashboard page. Decide which once the Baku app's stack is chosen.
+   The first face inside Baku exists: the Baku Control Center (`../baku/control-center`) imports the engine and
+   the dashboard server and serves its own page, which an Electron window or a Tauri webview can load as it is.
 2. **Baku comes first on the GPU.** Baku runs its model on the same GPU (or NPU) that GPU networks rent out. Rule:
    while Baku is answering, GPU networks pause; bandwidth networks may continue. The trial's "one GPU network at
    a time" check is where that rule will live.

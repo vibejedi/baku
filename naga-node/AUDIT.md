@@ -28,7 +28,7 @@ It is a prototype:
 | `src/anchor.js` | The machine anchor (hashed serial) and machine ID |
 | `src/peaq.js` | Every call to peaq, through `@peaqos/peaq-os-sdk` 0.15.0 |
 | `src/report.js` | The signed messages a machine sends to the operator |
-| `src/server.js` | The local dashboard's HTTP server |
+| `src/server.js` | The local dashboard's HTTP server, also used by the Baku Control Center (`../baku/control-center`) |
 | `src/trial.js` | The DePIN trial: timekeeping, GPU sampling, earnings report |
 | `src/config.js` | Settings and the data folder (`~/.naga-node`, or `NAGA_NODE_HOME`) |
 | `ui/index.html` | The dashboard page |
@@ -47,7 +47,7 @@ Node.js 22 or newer.
 ```bash
 cd naga-node
 npm ci
-npm test                      # 18 tests
+npm test                      # 20 tests
 npm start                     # dashboard on http://127.0.0.1:4747
 NAGA_OPERATOR_ADMIN_TOKEN=<24+ chars> npm run operator     # operator service on :4848
 ```
@@ -74,6 +74,11 @@ Point `NAGA_NODE_HOME` at an empty folder to keep test runs away from a real wal
 - `POST /api/phrase` returns the phrase for the right passphrase. There is no rate limit or lockout on wrong
   passphrases; any process on the machine can try. scrypt cost is the only brake.
 - `POST /api/setup` with `restore: true` refuses an empty phrase; without `restore` it makes a new wallet.
+- `createServer` serves the HTML files it is given (`pages`), each with the token. The Baku Control Center passes its
+  own page at `/` and this dashboard at `/node`; the routes and checks are the same.
+- With a `Trial` passed in (the Control Center does), it adds `GET /api/trial`, `GET /api/trial/gpu` and `POST
+  /api/trial/start|stop|earn`. A page can start or stop a network's client only if the owner set its program from the
+  command line (`trial set`); there is no route that sets a program, so a page cannot choose what runs.
 
 ### 2b. Settings (`src/config.js`)
 
@@ -144,6 +149,8 @@ The rules it implements, as published on naga.industries/node:
 - Parses `nvidia-smi` output. A power reading above the card's enforced cap (or above 200 W on a laptop GPU that
   reports no cap) is dropped as a driver fault: the LAKAN's driver reported 590 W at idle against a 140 W cap.
 - Earnings are typed in by a person.
+- One sampler per machine: `trial-watch.lock` holds the sampling process's ID, shared by `trial watch` and the Control
+  Center. A lock whose process is gone is taken over; only its owner removes it.
 
 ## Questions we would like answered
 
