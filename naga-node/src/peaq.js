@@ -45,7 +45,8 @@ export class Peaq {
   async preview(privateKey, params) {
     const p = await this.client(privateKey).previewMachineActivation(params);
     const gasMargin = 150_000_000_000_000_000n;                   // 0.15 PEAQ: an activation with Naga's DID document needs about 0.09 on mainnet, plus the approval
-    const needed = p.netPeaqAmount + gasMargin;
+    // SDK 0.15.0 sends peaq's registry fan-out fee with the activation, on top of the bond (0 on mainnet on 7 December 2026).
+    const needed = p.netPeaqAmount + p.registryPushFee + gasMargin;
     return {
       machineId: p.machineId.toString(), tier: TIERS[p.tier], controller: p.controller,
       bond: peaq(p.bondAmount), voucher: peaq(p.voucherCredit), net: peaq(p.netPeaqAmount), netWei: p.netPeaqAmount.toString(),
@@ -72,7 +73,10 @@ export class Peaq {
     return { owner: s.owner, controller: s.controller, tier: TIERS[s.subscription.tier], periodEnd: Number(s.subscription.periodEnd), homedOnPeaq: s.isHomedLocally };
   }
 
-  /** A transaction's outcome on peaq: { status: 'success' | 'reverted' }, or null while peaq has none. */
+  /** The contract an activation is sent to. A pending hash sent anywhere else was the bond approval. */
+  activationContract() { return this.sdk.resolveDeployment(this.cfg.deploymentId).contracts.machineStateAndSync; }
+
+  /** A transaction's outcome on peaq: { status: 'success' | 'reverted', to }, or null while peaq has none. */
   async receipt(hash) {
     if (this.sdk.receiptForTests) return this.sdk.receiptForTests(hash);
     try { return await createPublicClient({ transport: http(this.cfg.rpcUrl) }).getTransactionReceipt({ hash }); }

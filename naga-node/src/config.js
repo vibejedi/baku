@@ -7,7 +7,7 @@ export const home = () => process.env.NAGA_NODE_HOME || path.join(os.homedir(), 
 export const file = (name) => path.join(home(), name);
 
 export const DEFAULTS = Object.freeze({
-  deploymentId: 'peaq-mainnet',              // or 'agung-2026-08-28' (testnet: no ratings, no opt-in API)
+  deploymentId: 'peaq-mainnet',              // peaq's agung testnet records (agung-qa, agung-dev) are internal to peaq's team
   rpcUrl: 'https://quicknode1.peaq.xyz',
   heartbeatUrl: 'https://heartbeat.peaq.xyz',
   heartbeatSeconds: 60,                      // the service drops a machine after 180 s; the SDK caps this at 120

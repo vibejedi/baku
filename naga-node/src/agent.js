@@ -53,10 +53,13 @@ export class NagaNode {
     try {
       const p = await this.peaq();
       const machine = await p.machine(keys.evmPrivateKey, this.id());
-      const monetization = machine ? await p.monetization(this.id()) : null;
-      this.remote = { machine, monetization, error: null, checkedAt: new Date().toISOString() };
+      // The chain answered: keep the machine and clear the lock even if the opt-in API below fails.
+      // A status read before activation says nothing about the machine now: unknown until the opt-in API answers.
+      this.remote = Object.assign({}, this.remote, { machine, monetization: machine && this.remote.machine ? this.remote.monetization : (machine ? undefined : null) });
       const pending = machine && this.state().pendingActivation;
       if (pending) this.save({ pendingActivation: undefined, activation: Object.assign({ at: new Date().toISOString(), confirmedBy: 'the chain shows the machine' }, /^0x[0-9a-fA-F]{64}$/.test(pending) ? { transactionHash: pending } : {}) });
+      const monetization = machine ? await p.monetization(this.id()) : null;
+      this.remote = { machine, monetization, error: null, checkedAt: new Date().toISOString() };
     } catch (e) {
       this.remote = Object.assign({}, this.remote, { error: short(e), checkedAt: new Date().toISOString() });
     }
@@ -116,19 +119,33 @@ export class NagaNode {
     return () => { this.activating = false; fs.rmSync(p, { force: true }); };
   }
 
-  /** Clears the "already sent" lock, only after checking what the chain says about it. */
+  /**
+   * Clears the "already sent" lock, only after checking what the chain says about it.
+   * It holds the activation lock file while it checks, so no window or command can start an activation meanwhile,
+   * and it clears only the hash it checked.
+   */
   async clearPending() {
+    if (!this.state().pendingActivation) { await this.refresh(); return this.snapshot(); }
+    const release = this.activationLock();
+    try { return await this.checkPending(); } finally { release(); }
+  }
+
+  async checkPending() {
     const pending = this.state().pendingActivation;
     if (!pending) return this.snapshot();
     await this.refresh();                                        // clears the lock by itself when the machine is on chain
+    if (this.state().pendingActivation !== pending) return this.snapshot();
     if (this.remote.error) throw new Error('Could not read the chain: ' + this.remote.error);
-    if (!this.state().pendingActivation) return this.snapshot();
     const hash = /^0x[0-9a-fA-F]{64}$/.test(pending) ? pending : null;
     if (!hash) throw new Error('The lock holds no transaction hash (' + pending + '), so Naga Node cannot check it. Look up this laptop\'s peaq address on peaq.subscan.io and send Naga what you find. Do not activate again.');
-    const receipt = await (await this.peaq()).receipt(hash);
+    const p = await this.peaq();
+    const receipt = await p.receipt(hash);
     if (!receipt) throw new Error('peaq has no result for ' + hash + ' yet. It may still go through: wait, and do not send again.');
-    if (receipt.status === 'success') throw new Error('Transaction ' + hash + ' succeeded, but peaq does not show this machine yet. Check again in a few minutes.');
-    this.save({ pendingActivation: undefined, failedActivation: { transactionHash: hash, at: new Date().toISOString() } });
+    const approvalOnly = receipt.status === 'success' && receipt.to && receipt.to.toLowerCase() !== p.activationContract().toLowerCase();
+    if (receipt.status === 'success' && !approvalOnly) throw new Error('Transaction ' + hash + ' succeeded, but peaq does not show this machine yet. Check again in a few minutes.');
+    if (this.state().pendingActivation !== pending) return this.snapshot();   // changed while peaq answered: leave it
+    // A reverted activation, or a bond approval whose activation was never sent: activating again is safe.
+    this.save({ pendingActivation: undefined, [approvalOnly ? 'approval' : 'failedActivation']: { transactionHash: hash, at: new Date().toISOString() } });
     return this.snapshot();
   }
 

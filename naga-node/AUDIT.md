@@ -26,7 +26,7 @@ It is a prototype:
 | `src/agent.js` | `NagaNode`, the engine: wallet, activation, the on/off switch, heartbeat, work log, reporting to the operator |
 | `src/vault.js` | Wallet: BIP-39 phrase, key derivation, encryption at rest |
 | `src/anchor.js` | The machine anchor (hashed serial) and machine ID |
-| `src/peaq.js` | Every call to peaq, through `@peaqos/peaq-os-sdk` 0.14.1 |
+| `src/peaq.js` | Every call to peaq, through `@peaqos/peaq-os-sdk` 0.15.0 |
 | `src/report.js` | The signed messages a machine sends to the operator |
 | `src/server.js` | The local dashboard's HTTP server |
 | `src/trial.js` | The DePIN trial: timekeeping, GPU sampling, earnings report |
@@ -85,16 +85,27 @@ Point `NAGA_NODE_HOME` at an empty folder to keep test runs away from a real wal
 ### 3. Activation on peaq (`src/agent.js` `activate`, `src/peaq.js`)
 
 - The activation is signed by the machine's own key (after a one-time approval for the bond on a new wallet): the machine owns its NFT and pays its bond.
-- Sent with `expectedMachineId` and a ceiling of the quoted bond plus 5%.
+- Sent with `expectedMachineId` and `maxNetPeaqAmount` at 105% of a fresh net bond quote, which the SDK checks before
+  the approval and again before the activation. Gas and peaq's registry fee are outside that ceiling.
 - Refused locally if the chain read fails, the machine already exists, or an earlier activation was sent and not
   confirmed (`pendingActivation` lock). A receipt timeout keeps the lock; any other error clears it.
 - One activation at a time: `activationLock` takes a lock file (`activation.lock`, holding the process ID) before
   any network call, so two dashboard tabs, or the dashboard and the command line, cannot both send. A lock left by
   a process that is no longer running is removed.
-- `POST /api/clear-pending` clears the lock only after checking: if the machine is on chain the lock clears (a
+- `POST /api/clear-pending` (the dashboard's **Check the chain again** while an activation is pending) clears the lock
+  only after checking: if the machine is on chain the lock clears (a
   refresh does this by itself); if the lock holds a transaction hash, the receipt must show it reverted; a lock
-  with no hash, a hash peaq does not know yet, or a successful transaction is refused.
-- SDK 0.14.1 returns only the activation's hash, not the approval's, so only that one is recorded.
+  with no hash, a hash peaq does not know yet, or a successful activation is refused. A successful transaction to any
+  other contract was the bond approval, whose activation was never sent: the lock clears. The check holds
+  `activation.lock` while it runs, so no window or command can start an activation meanwhile, and it clears only the
+  hash it checked. With nothing pending the button reads the chain.
+- On success SDK 0.15.0 returns the activation's hash, which is recorded. On an error it can carry the approval's hash
+  (the activation was then never sent) or the activation's hash (its receipt did not arrive in time, or it reverted);
+  Naga Node keeps either as the pending lock.
+- Open: if peaq accepts the signed activation but the answer never reaches the laptop, the SDK's error carries no hash
+  and the lock clears. If the chain does not show the machine yet, a second press could send a second activation.
+  The guide says to press **Activate this laptop** once and check on peaq.subscan.io after any error.
+- A refresh that finds the machine on chain clears the lock even if peaq's opt-in API fails in the same refresh.
 
 ### 4. Opt-in and heartbeat (`src/peaq.js`)
 
