@@ -3,8 +3,7 @@
 import readline from 'node:readline';
 import { NagaNode } from '../src/agent.js';
 import { createServer } from '../src/server.js';
-import fs from 'node:fs';
-import { file, home } from '../src/config.js';
+import { home } from '../src/config.js';
 import { Trial, NETWORKS, csv, sampleGpu } from '../src/trial.js';
 
 const HELP = `naga-node <command>
@@ -77,14 +76,11 @@ try {
     const [, , , sub, id, ...rest] = process.argv; const trial = new Trial();
     if (sub === 'gpu') show((await sampleGpu()) || { error: 'No NVIDIA GPU found (nvidia-smi did not answer).' });
     else if (sub === 'set') show(trial.setCommand(id, rest[0], rest.slice(1)));
-    else if (sub === 'start') { show(await trial.start(id)); console.log('Time counts only while "trial watch" runs. Keep it open in its own window.'); }
+    else if (sub === 'start') { show(await trial.start(id)); trial.unwatch(); console.log('Time counts only while "trial watch" runs. Keep it open in its own window.'); }
     else if (sub === 'watch') {
-      // One sampler for the whole machine: two would count every minute twice.
-      const lock = file('trial-watch.lock');
-      try { const pid = Number(fs.readFileSync(lock, 'utf8')); process.kill(pid, 0); throw new Error('Already watching in another window (process ' + pid + ').'); }
-      catch (e) { if (/Already watching/.test(e.message)) throw e; }
-      fs.mkdirSync(home(), { recursive: true }); fs.writeFileSync(lock, String(process.pid));
-      const done = () => { try { fs.rmSync(lock); } catch (e) { /* gone */ } process.exit(0); };
+      const other = trial.claimWatch();
+      if (other !== null) throw new Error('Already watching in another window or in the Control Center (process ' + other + ').');
+      const done = () => { trial.releaseWatch(); process.exit(0); };
       process.on('SIGINT', done); process.on('SIGTERM', done);
       console.log('Watching. A GPU reading every minute while a network is running. Ctrl+C to stop watching.');
       const tick = async () => { const r = await trial.sample(); console.log(r ? new Date(r.t).toLocaleTimeString() + '  ' + r.on.join(' + ') + (r.watts != null ? '  ' + r.watts + ' W, ' + r.util + '% load, ' + r.temp + ' C' : '  (no GPU power reading)') : new Date().toLocaleTimeString() + '  nothing running'); };

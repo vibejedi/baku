@@ -7,12 +7,31 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { sampleGpu } from './trial.js';
 
-const UI = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'ui', 'index.html');
+export const UI = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'ui', 'index.html');
 
-export function createServer(node, { port = node.cfg.port } = {}) {
+/**
+ * pages: the HTML files it serves, by path; each gets this process's token. The Baku Control Center passes its own
+ * page at / and this dashboard at /node.
+ * trial: a Trial. With one, the trial's routes are added. Starting and stopping a network's client is allowed; saying
+ * which program to start (`trial set`) is not, so a page can only launch what the owner set from the command line.
+ */
+export function createServer(node, { port = node.cfg.port, pages = { '/': UI }, trial = null } = {}) {
   const token = crypto.randomBytes(24).toString('hex');
-  const routes = {
+  const network = (b) => { const id = String(b.network || ''); trial.known(id); return id; };
+  const trialRoutes = trial ? {
+    'GET /api/trial': (b, url) => {
+      const kwh = parseFloat(url.searchParams.get('kwh'));
+      const w = trial.watcher();
+      return { apps: trial.apps(), report: trial.report(kwh >= 0 ? { usdPerKwh: kwh } : {}), counting: w !== null, countedBy: w === 'here' ? 'this app' : w ? 'process ' + w : null };
+    },
+    'GET /api/trial/gpu': async () => ({ gpu: await sampleGpu() }),
+    'POST /api/trial/start': (b) => trial.start(network(b)),
+    'POST /api/trial/stop': (b) => trial.stop(network(b)),
+    'POST /api/trial/earn': (b) => trial.earn(network(b), String(b.day || ''), Number(b.amount), String(b.unit || ''), Number(b.usd)),
+  } : {};
+  const routes = Object.assign(trialRoutes, {
     'GET /api/state': () => node.snapshot(),
     'POST /api/refresh': async () => { await node.refresh(); return node.snapshot(); },
     'POST /api/setup': (b) => {
@@ -29,7 +48,7 @@ export function createServer(node, { port = node.cfg.port } = {}) {
     'POST /api/clear-pending': () => node.clearPending(),
     'POST /api/on': () => node.switchOn(),
     'POST /api/off': () => node.switchOff(),
-  };
+  });
 
   const server = http.createServer(async (req, res) => {
     const send = (status, body, type = 'application/json') => {
@@ -39,7 +58,7 @@ export function createServer(node, { port = node.cfg.port } = {}) {
     const bound = server.address().port;
     if (![`127.0.0.1:${bound}`, `localhost:${bound}`].includes(req.headers.host)) return send(403, { error: 'Open Naga Node at http://127.0.0.1:' + bound });
     const url = new URL(req.url, 'http://x');
-    if (req.method === 'GET' && url.pathname === '/') return send(200, fs.readFileSync(UI, 'utf8').replace('__NAGA_TOKEN__', token), 'text/html; charset=utf-8');
+    if (req.method === 'GET' && Object.hasOwn(pages, url.pathname)) return send(200, fs.readFileSync(pages[url.pathname], 'utf8').replace('__NAGA_TOKEN__', token), 'text/html; charset=utf-8');
     const route = routes[req.method + ' ' + url.pathname];
     if (!route) return send(404, { error: 'Not found' });
     if (req.method === 'POST') {
@@ -52,7 +71,7 @@ export function createServer(node, { port = node.cfg.port } = {}) {
       for await (const chunk of req) { raw += chunk; if (raw.length > 4096) return send(413, { error: 'Too large' }); }
       try { body = raw ? JSON.parse(raw) : {}; } catch (e) { return send(400, { error: 'Bad request' }); }
     }
-    try { send(200, await route(body)); }
+    try { send(200, await route(body, url)); }
     catch (e) { send(400, { error: String((e && (e.shortMessage || e.message)) || e).split('\n')[0].slice(0, 300) }); }
   });
 

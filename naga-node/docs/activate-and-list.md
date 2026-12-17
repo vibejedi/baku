@@ -2,12 +2,13 @@
 
 From peaq's guide for Naga ("Naga: put a laptop on peaqOS and list it on machine.fun"), adapted to this repository
 and updated on 7 December 2026 for peaq's SDK 0.15.0. It replaces steps 5 and 6 of `setup-lakan-windows.md`. The
-first laptop is the LAKAN II (RTX 4060 Laptop GPU). Every further laptop repeats Parts 1 to 3.
+first machine is the owner's Naga Anito (RTX 5080, Ryzen 9 9955HX3D), from 14 December 2026; the LAKAN follows. Every
+further machine repeats Parts 1 to 3.
 
-What has been run: the 18 tests on Windows 11 (1 December) and on macOS (7 December), the bond quote on peaq mainnet
+What has been run: the tests on Windows 11 (1 December) and on macOS (7 December), the bond quote on peaq mainnet
 with SDK 0.15.0, an activation simulated on mainnet on 7 December without sending (it gets as far as paying the
 bond, which an unfunded wallet cannot), and peaq's check of the machine.fun signature.
-Not run yet: the dashboard, a funded activation, the MetaMask signature and the listing on Windows. The LAKAN is the
+Not run yet: the dashboard, a funded activation, the MetaMask signature and the listing on Windows. The Anito is the
 first full run.
 
 ## How it works
@@ -70,9 +71,11 @@ npm start
    {
      "manufacturer": "<Naga's manufacturer address, starting with 0x>",
      "operator": "<Naga's operator address, starting with 0x>",
-     "model": "LAKAN II"
+     "model": "Anito"
    }
    ```
+
+   `model` is the machine's name as Naga's operator service records it: `Anito` on the Anito, `LAKAN II` on a LAKAN.
 
    Check what Naga Node reads:
 

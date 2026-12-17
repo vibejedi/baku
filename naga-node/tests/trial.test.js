@@ -55,3 +55,17 @@ test('one GPU network at a time, bandwidth networks alongside, and the sums add 
   assert.deepEqual([r.Honeygain.uses, r.Honeygain.hours], ['bandwidth', 0]);
   assert.match(csv(trial.report()), /^network,uses,hours,/);
 });
+
+test('one sampler per machine: the watch lock', () => {
+  const trial = new Trial();
+  fs.writeFileSync(path.join(process.env.NAGA_NODE_HOME, 'trial-watch.lock'), String(process.ppid));   // a live process
+  assert.equal(trial.claimWatch(), process.ppid);
+  trial.watch(); assert.equal(trial.timer, null);                     // the other process counts; this one does not
+  assert.equal(trial.watcher(), process.ppid);
+  trial.releaseWatch(); assert.equal(trial.claimWatch(), process.ppid);   // only the owner removes the lock
+  fs.writeFileSync(path.join(process.env.NAGA_NODE_HOME, 'trial-watch.lock'), '2147483646');       // a process that is gone
+  assert.equal(trial.claimWatch(), null);
+  trial.watch(); assert.equal(trial.watcher(), 'here');
+  trial.unwatch(); assert.equal(trial.watcher(), null);
+  assert.equal(fs.existsSync(path.join(process.env.NAGA_NODE_HOME, 'trial-watch.lock')), false);
+});
