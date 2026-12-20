@@ -35,6 +35,14 @@ def test_tier_follows_vram():
     assert not config.pick_tier(vram_mb=0).image_gen
 
 
+def test_assistant_is_only_on_the_gpu_tier(monkeypatch):
+    assert config.pick_tier(vram_mb=8192).agent
+    assert config.pick_tier(vram_mb=8192).model == "qwen3:8b"
+    assert not config.pick_tier(vram_mb=0).agent
+    monkeypatch.setenv("BAKU_MODEL", "custom:1b")  # an experiment can still switch one on
+    assert config.pick_tier(vram_mb=0).agent
+
+
 def test_tier_and_model_overrides(monkeypatch):
     monkeypatch.setenv("BAKU_TIER", "cpu")
     monkeypatch.setenv("BAKU_MODEL", "custom:1b")
@@ -505,3 +513,55 @@ def test_app_node_endpoints(app):
     assert c.call("api/node/link", {"machine_id": "f" * 64})[0] == 400
     assert c.call("api/node/link", {"machine_id": "NAGA-8"}, token="wrong")[0] == 403
     assert c.call("api/node/unlink", {})[1]["linked"] is False
+
+
+# --- devices without the assistant ------------------------------------------
+
+@pytest.fixture
+def lite(monkeypatch):
+    monkeypatch.setenv("BAKU_TIER", "cpu")
+    client = AppClient(None)
+    yield client
+    client.http.shutdown()
+
+
+def test_lite_app_has_no_assistant(lite):
+    status = lite.call("api/status")[1]
+    assert status["agent"] is False and status["model"] is None
+    assert lite.call("api/chat", {"text": "hello"})[0] == 409
+    assert lite.call("api/state?since=0")[1]["messages"] == []
+    assert "error" not in lite.call("api/health")[1]["health"]
+
+
+def test_lite_actions_ask_before_changing_anything(lite, desktop):
+    code, plan = lite.call("api/action", {"tool": "plan_organize", "args": {"path": str(desktop)}})
+    assert code == 200 and plan["result"]["move_count"] == 5  # read-only: runs straight away
+    args = {"plan_id": plan["result"]["plan_id"]}
+    asked = lite.call("api/action", {"tool": "apply_organize_plan", "args": args})[1]
+    assert asked["needs_confirm"] and "report.pdf" in asked["summary"]
+    assert (desktop / "report.pdf").exists()  # nothing moved yet
+    done = lite.call("api/action", {"tool": "apply_organize_plan", "args": args, "confirmed": True})[1]
+    assert done["result"]["moved"] == 5 and (desktop / "Documents" / "report.pdf").exists()
+    assert lite.call("api/action", {"tool": "undo_last_organize", "args": {}, "confirmed": True})[1]["result"]["restored"] == 5
+
+
+def test_lite_actions_reject_bad_requests(lite):
+    assert lite.call("api/action", {"tool": "no_such_tool", "args": {}})[0] == 400
+    assert lite.call("api/action", {"tool": "plan_organize", "args": {"path": "/no/such/folder"}})[0] == 400
+    assert lite.call("api/action", {"tool": "plan_organize", "args": {}}, token="wrong")[0] == 403
+
+
+def test_lite_reminders_and_money(lite):
+    add = {"tool": "add_reminder", "args": {"title": "Pay rent", "due": "2030-01-05T09:00"}}
+    assert lite.call("api/action", add)[0] == 200
+    assert [r["title"] for r in lite.call("api/action", {"tool": "list_reminders", "args": {}})[1]["result"]] == ["Pay rent"]
+    spend = {"tool": "add_transaction", "args": {"kind": "expense", "amount": 120.5, "category": "Food"}}
+    assert lite.call("api/action", spend)[0] == 200
+    assert lite.call("api/action", {"tool": "monthly_summary", "args": {}})[1]["result"]["expenses"] == 120.5
+
+
+def test_folder_names_resolve(tmp_path, monkeypatch):
+    monkeypatch.setattr(files.Path, "home", classmethod(lambda cls: tmp_path))
+    monkeypatch.setattr(files.sys, "platform", "linux")  # skip the Windows registry lookup
+    (tmp_path / "Downloads").mkdir()
+    assert files.scan_folder("downloads")["folder"] == str((tmp_path / "Downloads").resolve())

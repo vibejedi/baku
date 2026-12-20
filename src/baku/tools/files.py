@@ -6,7 +6,9 @@ deletes or overwrites) and writes a journal so the last run can be undone.
 from __future__ import annotations
 
 import json
+import os
 import shutil
+import sys
 import time
 from collections import Counter
 from pathlib import Path
@@ -43,7 +45,28 @@ def _loose_files(folder: Path) -> list[Path]:
     )
 
 
+KNOWN_FOLDERS = {"desktop": "Desktop", "downloads": "{374DE290-123F-4565-9164-39C4925E467B}",
+                 "documents": "Personal"}
+
+
+def known_folder(name: str) -> Path:
+    """Where Windows really keeps Desktop, Downloads or Documents (OneDrive can move them)."""
+    if sys.platform == "win32":
+        try:
+            import winreg
+            key = r"Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders"
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, key) as k:
+                found = Path(os.path.expandvars(str(winreg.QueryValueEx(k, KNOWN_FOLDERS[name])[0])))
+            if found.is_dir():
+                return found
+        except OSError:
+            pass
+    return Path.home() / name.title()
+
+
 def _resolve_folder(path: str) -> Path:
+    if path.strip().lower() in KNOWN_FOLDERS:
+        return known_folder(path.strip().lower()).resolve()
     folder = Path(path).expanduser()
     if not folder.is_dir():
         raise ValueError(f"Not a folder: {folder}")
@@ -68,7 +91,7 @@ def _free_name(target: Path) -> Path:
 
 @tool(
     "Look at the loose files in a folder and count them by category. Read-only.",
-    {"path": {"type": "string", "description": "Folder path, e.g. ~/Desktop"}},
+    {"path": {"type": "string", "description": "Folder path, or just desktop, downloads or documents"}},
     ["path"],
 )
 def scan_folder(path: str) -> dict:
@@ -86,7 +109,7 @@ def scan_folder(path: str) -> dict:
 @tool(
     "Draft a plan to sort a folder's loose files into category subfolders. "
     "Nothing is moved; returns a plan_id to pass to apply_organize_plan.",
-    {"path": {"type": "string", "description": "Folder path, e.g. ~/Desktop"}},
+    {"path": {"type": "string", "description": "Folder path, or just desktop, downloads or documents"}},
     ["path"],
 )
 def plan_organize(path: str) -> dict:

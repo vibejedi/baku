@@ -49,18 +49,24 @@ The app runs in your browser by default. For a standalone window, install the ex
 
 Every push builds `Baku.exe` on Windows through GitHub Actions (the "Windows build"
 workflow). Download the `Baku-windows` artifact from the latest run and double-click it; no
-Python needed. Ollama is still required for the chat; the PC health panel works without it.
+Python needed. Ollama is required only for the chat, on devices that have it.
 
 ## Hardware tiers
 
-Baku picks a tier at startup from the NVIDIA GPU's memory.
+Baku picks a tier at startup from the NVIDIA GPU's memory. The "Ask Baku" assistant is
+offered only on the GPU tier.
 
-| Tier | Chosen when | Default model | Image generation |
+| Tier | Chosen when | Assistant | Image generation |
 |---|---|---|---|
 | `gpu` | 6 GB+ VRAM (Naga Lakan II, RTX 5060 8 GB) | `qwen3:8b` | planned |
-| `cpu` | otherwise (Naga Sipag I, integrated graphics) | `qwen3:4b` | off |
+| `cpu` | otherwise (Naga Sipag I, integrated graphics) | none | off |
 
-The default models are starting points and have not been benchmarked on the two devices.
+On the `cpu` tier the Control Center runs without a model and needs no Ollama. The chat is
+hidden; the quick actions, the health fixes and a "My day" page for reminders and spending
+run the same tools from buttons, and anything that changes the PC still asks first.
+
+The model is a starting point and has not been benchmarked on the device. Setting
+`BAKU_MODEL` on the `cpu` tier switches the assistant on there, for experiments.
 Override with environment variables:
 
 | Variable | Purpose |

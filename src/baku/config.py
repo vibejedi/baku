@@ -32,18 +32,24 @@ def data_dir() -> Path:
 @dataclass(frozen=True)
 class Tier:
     name: str
-    model: str
+    model: str | None  # None: no assistant on this tier, only the Control Center
     context_tokens: int
     image_gen: bool
 
+    @property
+    def agent(self) -> bool:
+        """Whether this device gets the "Ask Baku" assistant."""
+        return bool(self.model)
 
-# Default models are starting points to benchmark on the real devices, not
-# measured picks. Both need tool-calling support in Ollama.
+
+# The assistant is offered only on devices with a discrete GPU. The model is a
+# starting point to benchmark on the real device; it needs tool calling in Ollama.
 TIERS = {
     # e.g. Naga Lakan II: discrete GPU with ~8 GB VRAM
     "gpu": Tier("gpu", "qwen3:8b", 8192, image_gen=True),
-    # e.g. Naga Sipag I: integrated graphics, CPU inference
-    "cpu": Tier("cpu", "qwen3:4b", 4096, image_gen=False),
+    # e.g. Naga Sipag I: integrated graphics. No assistant: the Control Center with
+    # one-tap actions instead. BAKU_MODEL still switches one on, for experiments.
+    "cpu": Tier("cpu", None, 4096, image_gen=False),
 }
 
 MIN_GPU_VRAM_MB = 6000

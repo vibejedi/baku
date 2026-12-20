@@ -25,8 +25,12 @@ def doctor() -> int:
     print(f"Data folder : {data_dir()}")
     print(f"RAM         : {ram_gb()} GB")
     print(f"GPU VRAM    : {gpu_vram_mb()} MB")
-    print(f"Tier        : {tier.name} (model {tier.model}, image generation {'on' if tier.image_gen else 'off'})")
+    print(f"Tier        : {tier.name} (model {tier.model or 'none'}, image generation {'on' if tier.image_gen else 'off'})")
     print(f"Tools       : {len(load_all())}")
+    if not tier.agent:
+        print("Assistant   : not offered on this device (no discrete GPU). The Control Center")
+        print("              works without it: run `baku app`.")
+        return 0
     client = OllamaClient(tier, timeout=5)
     try:
         models = client.installed_models()
@@ -44,6 +48,10 @@ def doctor() -> int:
 
 def chat() -> int:
     tier = pick_tier()
+    if not tier.agent:
+        print("Chat with Baku needs a Naga with a discrete GPU. On this device, open the "
+              "Control Center instead: baku app")
+        return 1
     agent = Agent(OllamaClient(tier), confirm_in_terminal)
     print(f"Baku is awake ({tier.model}). Type 'exit' to leave.")
     for r in due_now():

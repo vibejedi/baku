@@ -18,7 +18,7 @@ from .config import device_name, gpu_vram_mb, pick_tier, ram_gb
 from .llm import LLMError, OllamaClient
 import psutil
 
-from .tools import Tool, controls, diagnostics, files
+from .tools import Tool, controls, diagnostics, files, load_all
 
 WEB = Path(__file__).parent / "web"
 MEDIA = {"/baku.png": "image/png", "/baku.mp4": "video/mp4", "/baku.webm": "video/webm"}
@@ -61,7 +61,8 @@ class Session:
 
     def __init__(self, llm=None):
         self.tier = pick_tier()
-        self.llm = llm or OllamaClient(self.tier)
+        # No model on this tier means no assistant: the page offers one-tap actions instead.
+        self.llm = llm or (OllamaClient(self.tier) if self.tier.agent else None)
         self.lock = threading.Lock()
         self.busy = False
         self._decided = threading.Event()
@@ -71,7 +72,7 @@ class Session:
         with self.lock:
             if self.busy:
                 return False
-            self.agent = Agent(self.llm, self._confirm, on_tool=self._on_tool)
+            self.agent = Agent(self.llm, self._confirm, on_tool=self._on_tool) if self.llm else None
             self.log: list[dict] = []
             self.pending: dict | None = None
             self._allowed = False
@@ -105,7 +106,7 @@ class Session:
 
     def chat(self, text: str) -> bool:
         with self.lock:
-            if self.busy:
+            if self.busy or not self.agent:
                 return False
             self.busy = True
             self.log.append({"role": "user", "text": text})
@@ -130,9 +131,11 @@ class Session:
 
     def status(self) -> dict:
         info = {"version": __version__, "tier": self.tier.name, "model": self.tier.model,
-                "device": device_name(),
+                "agent": self.agent is not None, "device": device_name(),
                 "ram_gb": ram_gb(), "gpu_vram_mb": gpu_vram_mb(),
                 "ollama_running": False, "model_installed": False}
+        if not self.tier.agent:
+            return info
         try:
             models = OllamaClient(self.tier, timeout=3).installed_models()
             info["ollama_running"] = True
@@ -199,6 +202,17 @@ class LiveSampler(threading.Thread):
     def snapshot(self) -> dict:
         with self.lock:
             return {**self.latest, "history": {k: list(v) for k, v in self.history.items()}}
+
+
+def run_action(name: str, args: dict, confirmed: bool) -> dict:
+    """Run one tool because the owner pressed its button. Tools that change something
+    first come back as a plain-language question; they run once the owner agrees."""
+    tool = load_all().get(name)
+    if tool is None or not isinstance(args, dict):
+        raise ValueError("Baku doesn't know that action.")
+    if tool.confirm and not confirmed:
+        return {"needs_confirm": True, "summary": explain(tool, args)}
+    return {"result": tool.func(**args)}
 
 
 def health_snapshot() -> dict:
@@ -312,6 +326,12 @@ def make_handler(session: Session, token: str, sampler: LiveSampler):
                     return self._json(controls.apply(str(body.get("name", "")), body.get("value")))
                 except Exception as e:
                     return self._json({"error": str(e)}, 400)
+            if self.path == "/api/action":
+                try:
+                    return self._json(run_action(str(body.get("tool", "")), body.get("args") or {},
+                                                 body.get("confirmed") is True))
+                except Exception as e:
+                    return self._json({"error": str(e) or type(e).__name__}, 400)
             if self.path == "/api/node/link":
                 try:
                     return self._json(node.link(body.get("machine_id", ""), body.get("wallet", "")))
@@ -352,7 +372,7 @@ def smoke_test() -> int:
         health = health_snapshot()
         assert "Baku" in page and token in page, "page did not load"
         assert "error" not in health["health"], health["health"]
-        print(f"Baku {status['version']} OK: tier {status['tier']}, model {status['model']}, "
+        print(f"Baku {status['version']} OK: tier {status['tier']}, model {status['model'] or 'none'}, "
               f"RAM {status['ram_gb']} GB")
         return 0
     finally:
