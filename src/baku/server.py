@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import re
 import secrets
+import sys
 import threading
 import time
 from collections import deque
@@ -280,8 +281,9 @@ def make_handler(session: Session, token: str, sampler: LiveSampler):
                 return self._json(health_snapshot())
             if path == "/api/live":
                 return self._json(sampler.snapshot())
-            if path == "/api/node":
-                return self._json(node.status())
+            if path == "/api/node" or path.startswith("/api/node/"):
+                code, data = node.handle("GET", path[len("/api/node"):], query=query)
+                return self._json(data, code)
             if path == "/api/controls":
                 return self._json(controls.get_state())
             if path == "/api/state":
@@ -312,13 +314,11 @@ def make_handler(session: Session, token: str, sampler: LiveSampler):
                     return self._json(controls.apply(str(body.get("name", "")), body.get("value")))
                 except Exception as e:
                     return self._json({"error": str(e)}, 400)
-            if self.path == "/api/node/link":
-                try:
-                    return self._json(node.link(body.get("machine_id", ""), body.get("wallet", "")))
-                except ValueError as e:
-                    return self._json({"error": str(e)}, 400)
-            if self.path == "/api/node/unlink":
-                return self._json(node.unlink())
+            if self.path.startswith("/api/node/"):
+                if not isinstance(body, dict):
+                    return self._json({"error": "bad request"}, 400)
+                code, data = node.handle("POST", self.path[len("/api/node"):], body)
+                return self._json(data, code)
             if self.path == "/api/reset":
                 ok = session.reset()
                 return self._json({"ok": ok}, 200 if ok else 409)
@@ -354,8 +354,16 @@ def smoke_test() -> int:
         assert "error" not in health["health"], health["health"]
         print(f"Baku {status['version']} OK: tier {status['tier']}, model {status['model']}, "
               f"RAM {status['ram_gb']} GB")
+        if node.command():
+            req = urllib.request.Request(url + "api/node", headers={"X-Baku-Token": token})
+            state = json.loads(urllib.request.urlopen(req, timeout=60).read())
+            assert "hasWallet" in state, state
+            print("Naga Node OK: wallet " + ("found" if state["hasWallet"] else "not set up yet"))
+        elif getattr(sys, "frozen", False):
+            raise AssertionError("Naga Node is missing from this build")
         return 0
     finally:
+        node.service.stop()
         server.shutdown()
 
 
@@ -376,5 +384,6 @@ def run_app(port: int = 8765, window: bool = True) -> int:
     except KeyboardInterrupt:
         pass
     finally:
+        node.service.stop()  # locks the wallet; the networks' own apps keep running
         server.shutdown()
     return 0

@@ -41,7 +41,7 @@ First install as in steps 2 and 3 of `setup-lakan-windows.md`. On a laptop that 
 PowerShell:
 
 ```powershell
-cd $HOME\naga-DePIN-Baku\naga-node
+cd $HOME\baku\naga-node
 git pull
 npm install
 npm ls @peaqos/peaq-os-sdk --depth=0
@@ -80,7 +80,7 @@ npm start
    Check what Naga Node reads:
 
    ```powershell
-   cd $HOME\naga-DePIN-Baku\naga-node
+   cd $HOME\baku\naga-node
    node -e "import('./src/config.js').then(m => console.log(m.loadConfig()))"
    ```
 

@@ -34,14 +34,14 @@ Only the tests and the GPU reading have run on Windows so far (1 December): this
 
 ```powershell
 cd $HOME
-git clone https://github.com/vibejedi/naga-DePIN-Baku
-cd naga-DePIN-Baku\naga-node
+git clone https://github.com/vibejedi/baku
+cd baku\naga-node
 npm install
 npm test
 ```
 
 The repository is private: Git for Windows opens a browser to sign in to GitHub with an account that has access.
-If you cloned the old `Naga-Industries` repository before, use this one from now on; your wallet lives in
+If you cloned `naga-DePIN-Baku` or the old `Naga-Industries` repository before, use this one from now on; your wallet lives in
 `%USERPROFILE%\.naga-node`, outside both, and is not affected. `npm test` should end with `fail 0`.
 **Send a screenshot of the last lines.**
 
@@ -78,18 +78,19 @@ account. Use a separate email for each network. Never type a recovery phrase int
 installs Docker Desktop and needs virtualization switched on; follow io.net's own Windows guide. Honeygain, Grass and
 Teneo send other people's traffic through your connection: use your home internet, and check your provider's terms.
 
-**Run** from the Baku Control Center (one window, a page in the browser):
+**Run** from the Baku app. It needs Python 3.10 or later (python.org; tick "Add python.exe to PATH"):
 
 ```powershell
-cd $HOME\naga-DePIN-Baku\baku\control-center
-npm start        # then open http://127.0.0.1:4750
+cd $HOME\baku
+pip install -e .
+baku app
 ```
 
-Its **Apps** tab starts and stops each network's clock (one GPU network at a time), its **Claim** tab records what
-each network paid and shows the net after GPU power, and its **Check** tab reads the GPU and peaqOS. Keep the window
-open: time counts only while it runs. Close it with Ctrl+C.
+Its **Rewards** page starts and stops each network's clock (one GPU network at a time), records what each network
+paid and shows the net after GPU power. Its **Node** page holds the wallet and peaqOS. Keep Baku open: time counts
+only while it runs.
 
-Or from the command line, with two PowerShell windows in `naga-DePIN-Baku\naga-node`:
+Or from the command line, with two PowerShell windows in `baku\naga-node`:
 
 ```powershell
 # Window 1: keep open the whole week. It counts the time and reads the GPU every minute.
@@ -126,8 +127,8 @@ measured results.
 | `trial gpu`: No NVIDIA GPU found | Reinstall the NVIDIA driver; check `nvidia-smi` works in PowerShell |
 | Watts show `null` | Switch to discrete GPU mode (step 1.4). With `ignoredWatts`, the driver's reading was impossible and was dropped |
 | Dashboard does not open | Is the `npm start` window still open? Use exactly http://127.0.0.1:4747 |
-| `Already watching in another window or in the Control Center` | One `trial watch` window or the Control Center is already counting. Use that one |
-| Control Center: "Nothing is counting time" | Another window held the clock and closed. Restart the Control Center |
+| `Already watching in another window or in the Control Center` (the Baku app) | One `trial watch` window or the Control Center is already counting. Use that one |
+| Baku Rewards page: "not counting, keep Baku open" | Another window held the clock and closed. Restart Baku |
 | GPU temperature stays in the high 80s | Raise the laptop on a stand, or stop the GPU network |
 
 Anything else: send me the screenshot and the exact message.

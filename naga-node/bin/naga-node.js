@@ -9,6 +9,7 @@ import { Trial, NETWORKS, csv, sampleGpu } from '../src/trial.js';
 const HELP = `naga-node <command>
 
   run        Start the node and its dashboard (http://127.0.0.1:4747)
+  service    For the Baku app: serve the API on a free local port, print {url, token} once, stop when Baku closes
   init       Create this laptop's wallet and show the recovery phrase once
   status     Show where this laptop stands on peaqOS
   preview    Quote the bond for activating this laptop. Sends nothing
@@ -69,6 +70,16 @@ try {
       if (cmd === 'on') show(await node.switchOn());
     }
     const stop = () => { node.lock(); process.exit(0); };   // the heartbeat stops; peaq marks the laptop offline by itself
+    process.on('SIGINT', stop); process.on('SIGTERM', stop);
+  } else if (cmd === 'service') {
+    // Baku starts this as a child process and reads one JSON line. No page is served: Baku shows its own pages and
+    // passes the token on every POST. Closing stdin (Baku quit or crashed) locks the wallet and exits.
+    const trial = new Trial();
+    if (trial.apps().some((a) => a.running)) trial.watch();   // a network left running keeps its clock
+    const { url, token } = await createServer(node, { port: 0, pages: {}, trial });
+    process.stdout.write(JSON.stringify({ url, token }) + '\n');
+    const stop = () => { trial.unwatch(); node.lock(); process.exit(0); };
+    process.stdin.on('end', stop); process.stdin.on('close', stop); process.stdin.resume();
     process.on('SIGINT', stop); process.on('SIGTERM', stop);
   } else if (cmd === 'off') {
     await node.unlock(await passphrase()); show(await node.switchOff()); node.lock();

@@ -11,6 +11,7 @@ from baku.tools import diagnostics, files, finance, load_all, reminders
 @pytest.fixture(autouse=True)
 def baku_home(tmp_path, monkeypatch):
     monkeypatch.setenv("BAKU_HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("NAGA_NODE_HOME", str(tmp_path / "naga-node"))  # never the real wallet
     for var in ("BAKU_TIER", "BAKU_MODEL"):
         monkeypatch.delenv(var, raising=False)
 
@@ -457,51 +458,44 @@ def test_app_serves_the_mascot_loop_with_byte_ranges(app):
         assert r.headers["Content-Range"].startswith("bytes 10-19/")
 
 
-# --- node and machine id ----------------------------------------------------
+# --- Naga Node -------------------------------------------------------------
 
 from baku import node
 
 
-def test_node_starts_unlinked_and_never_guesses():
-    st = node.status()
-    assert st["linked"] is False and st["machine_id"] is None
-    assert st["bonded"] is None and st["rewards"]["available"] is False
+@pytest.fixture
+def fresh_node(monkeypatch):
+    monkeypatch.setattr(node, "service", node.Service())
+    yield
+    node.service.stop()
 
 
-def test_node_link_and_unlink():
-    st = node.link(" NAGA-0042 ", "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU")
-    assert st["linked"] and st["machine_id"] == "NAGA-0042" and st["wallet"].startswith("7xKX")
-    assert node.status()["machine_id"] == "NAGA-0042"
-    assert node.unlink()["linked"] is False
+def test_node_passes_on_listed_routes_only(fresh_node):
+    assert node.handle("POST", "/trial/set", {"network": "salad"})[0] == 404  # no page picks the program
+    assert node.handle("GET", "/phrase")[0] == 404
+    assert node.handle("POST", "/../state")[0] == 404
 
 
-@pytest.mark.parametrize("secret", [
-    "abandon ability able about above absent absorb abstract absurd abuse access accident",
-    "0x" + "ab" * 32,
-    "f" * 64,
-])
-def test_node_refuses_secrets(secret):
-    with pytest.raises(node.SecretRefused):
-        node.link(secret)
-    with pytest.raises(node.SecretRefused):
-        node.link("NAGA-1", secret)
-    assert not node.status()["linked"]
+def test_node_reports_when_naga_node_is_missing(fresh_node, monkeypatch):
+    monkeypatch.setattr(node, "command", lambda: None)
+    code, data = node.handle("GET", "")
+    assert code == 503 and data["unavailable"] and "npm ci" in data["error"]
 
 
-def test_node_rejects_malformed_input():
-    with pytest.raises(ValueError):
-        node.link("")
-    with pytest.raises(ValueError):
-        node.link("id with spaces")
-    with pytest.raises(ValueError):
-        node.link("NAGA-1", "not a wallet!")
+needs_naga_node = pytest.mark.skipif(node.command() is None, reason="naga-node not installed (npm ci)")
 
 
-def test_app_node_endpoints(app):
+@needs_naga_node
+def test_app_reaches_naga_node(app, fresh_node):
     c = app([])
-    assert c.call("api/node")[1]["linked"] is False
-    code, st = c.call("api/node/link", {"machine_id": "NAGA-7"})
-    assert code == 200 and st["machine_id"] == "NAGA-7"
-    assert c.call("api/node/link", {"machine_id": "f" * 64})[0] == 400
-    assert c.call("api/node/link", {"machine_id": "NAGA-8"}, token="wrong")[0] == 403
-    assert c.call("api/node/unlink", {})[1]["linked"] is False
+    code, state = c.call("api/node")
+    assert code == 200 and state["hasWallet"] is False
+    code, trial = c.call("api/node/trial?kwh=0.2")
+    assert code == 200 and {a["id"] for a in trial["apps"]} >= {"salad", "ionet", "honeygain"}
+    assert c.call("api/node/trial/start", {"network": "nope"})[0] == 400
+    code, err = c.call("api/node/setup", {"passphrase": "short"})
+    assert code == 400 and err["error"]
+    assert c.call("api/node/lock", {}, token="wrong")[0] == 403
+    assert c.call("api/node/trial/set", {"network": "salad", "command": "calc"})[0] == 404
+    node.service.stop()  # Baku closing stops Naga Node; the next call starts it again
+    assert c.call("api/node")[0] == 200

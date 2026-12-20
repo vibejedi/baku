@@ -22,13 +22,13 @@ It is a prototype:
 
 | Path | What it holds |
 |---|---|
-| `bin/naga-node.js` | The command line: `run`, `init`, `status`, `preview`, `activate`, `on`, `off`, `phrase`, `trial ...` |
+| `bin/naga-node.js` | The command line: `run`, `service`, `init`, `status`, `preview`, `activate`, `on`, `off`, `phrase`, `trial ...` |
 | `src/agent.js` | `NagaNode`, the engine: wallet, activation, the on/off switch, heartbeat, work log, reporting to the operator |
 | `src/vault.js` | Wallet: BIP-39 phrase, key derivation, encryption at rest |
 | `src/anchor.js` | The machine anchor (hashed serial) and machine ID |
 | `src/peaq.js` | Every call to peaq, through `@peaqos/peaq-os-sdk` 0.15.0 |
 | `src/report.js` | The signed messages a machine sends to the operator |
-| `src/server.js` | The local dashboard's HTTP server, also used by the Baku Control Center (`../baku/control-center`) |
+| `src/server.js` | The local dashboard's HTTP server, also the API the Baku app reaches through `naga-node service` |
 | `src/trial.js` | The DePIN trial: timekeeping, GPU sampling, earnings report |
 | `src/config.js` | Settings and the data folder (`~/.naga-node`, or `NAGA_NODE_HOME`) |
 | `ui/index.html` | The dashboard page |
@@ -74,9 +74,13 @@ Point `NAGA_NODE_HOME` at an empty folder to keep test runs away from a real wal
 - `POST /api/phrase` returns the phrase for the right passphrase. There is no rate limit or lockout on wrong
   passphrases; any process on the machine can try. scrypt cost is the only brake.
 - `POST /api/setup` with `restore: true` refuses an empty phrase; without `restore` it makes a new wallet.
-- `createServer` serves the HTML files it is given (`pages`), each with the token. The Baku Control Center passes its
-  own page at `/` and this dashboard at `/node`; the routes and checks are the same.
-- With a `Trial` passed in (the Control Center does), it adds `GET /api/trial`, `GET /api/trial/gpu` and `POST
+- `createServer` serves the HTML files it is given (`pages`), each with the token. `naga-node service` passes none.
+- `naga-node service` (for the Baku app): listens on a free port, prints `{url, token}` once on stdout to the
+  parent, serves no page, and locks the wallet and exits when its stdin closes (Baku quit or crashed). Baku's server
+  (`../src/baku/node.py`) checks Baku's own token and Host, then passes on only `GET state, trial, trial/gpu` and
+  `POST refresh, setup, unlock, lock, phrase, preview, activate, clear-pending, on, off, trial/start|stop|earn`.
+  Baku stores no passphrase or phrase; they pass through.
+- With a `Trial` passed in (`service` does), it adds `GET /api/trial`, `GET /api/trial/gpu` and `POST
   /api/trial/start|stop|earn`. A page can start or stop a network's client only if the owner set its program from the
   command line (`trial set`); there is no route that sets a program, so a page cannot choose what runs.
 

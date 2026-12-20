@@ -276,12 +276,21 @@
   .idcard { background: linear-gradient(140deg, var(--accent-soft), transparent 55%), var(--card); }
   .big-id { font: 600 30px/1.2 var(--display); letter-spacing: .04em; margin: 2px 0 10px; overflow-wrap: anywhere; }
   .muted-id { color: var(--dim); }
-  .link-form { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; align-items: end; margin-top: 14px; }
-  .link-form label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: var(--muted); white-space: nowrap; }
-  .link-form .opt { color: var(--dim); }
-  .link-form input { padding: 10px 12px; border-radius: 10px; background: var(--inset); border: 1px solid var(--line-strong); font-size: 14px; color: var(--text); }
-  .link-form input:focus { outline: none; border-color: var(--accent); }
-  .link-form .btn { padding: 10px 16px; }
+  .form { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; align-items: end; margin-top: 14px; }
+  .form label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: var(--muted); }
+  .form .wide { grid-column: 1 / -1; }
+  .form input, .form select, .form textarea, .kwh { padding: 9px 11px; border-radius: 10px; background: var(--inset); border: 1px solid var(--line-strong); font: inherit; font-size: 14px; color: var(--text); }
+  .form input:focus, .form select:focus, .form textarea:focus, .kwh:focus { outline: none; border-color: var(--accent); }
+  .kwh { width: 76px; padding: 2px 6px; font-size: 13px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .form .row { margin-top: 0; }
+  .words { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 6px 14px; margin: 12px 0; padding-left: 22px; font: 600 15px var(--display); }
+  .check { display: flex; gap: 8px; align-items: center; margin: 6px 0 10px; color: var(--muted); }
+  .tile.app { gap: 8px; } .tile.app .btn { align-self: flex-start; }
+  .table { overflow-x: auto; margin-top: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th { color: var(--muted); font-weight: 500; } td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
   .warn-note { border-color: var(--warn); border-style: solid; background: var(--warn-soft); }
   .warn-note svg.i { color: var(--warn); }
   .pending-b { color: var(--muted) !important; font-weight: 500 !important; }
@@ -299,7 +308,7 @@
   .empty-state .badge { margin-bottom: 4px; }
   .empty-state b { font: 600 16px var(--display); }
   .s12 { grid-column: span 12; }
-  @media (max-width: 1000px) { .link-form { grid-template-columns: 1fr; } .steps { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 1000px) { .steps { grid-template-columns: 1fr 1fr; } }
 
   /* ---------- Baku drawer ---------- */
   #scrim { position: fixed; inset: 0; z-index: 4; background: var(--scrim); opacity: 0; pointer-events: none; transition: opacity .35s; }
@@ -404,7 +413,7 @@
     <div><h1 id="device">This PC</h1><div class="sub" id="where">Baku Control Center</div></div>
     <div class="right">
       <span class="pill" id="p-batt"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="7" width="16" height="10" rx="2"/><path d="M21 10.5v3"/></svg><span id="p-batt-v">–</span></span>
-      <button class="pill mid" id="p-mid" data-go="node" title="This machine's Naga Machine ID"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l7.5 4.3v9.4L12 21l-7.5-4.3V7.3z"/><circle cx="12" cy="12" r="2.5"/></svg><span id="p-mid-v">Machine ID: not linked</span></button>
+      <button class="pill mid" id="p-mid" data-go="node" title="This machine on peaqOS"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l7.5 4.3v9.4L12 21l-7.5-4.3V7.3z"/><circle cx="12" cy="12" r="2.5"/></svg><span id="p-mid-v">Naga Node</span></button>
       <span class="pill" id="p-model"><i class="d"></i><span id="p-model-v">Model</span></span>
       <button class="icon-btn" id="theme" title="Switch between light and dark" aria-label="Switch between light and dark">
         <svg class="i moon" viewBox="0 0 24 24"><path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z"/></svg>
@@ -525,43 +534,64 @@
     </div>
   </section>
   <!-- ===================== NODE ===================== -->
+  <!-- Naga Node runs beside Baku (naga-node/). Everything here comes from it; nothing is guessed. -->
   <section class="page hidden" id="page-node">
-    <div class="grid" style="margin-top:8px; align-items:start">
-      <div class="card s7 rise idcard" id="idcard">
-        <div class="label">Machine ID</div>
-        <div id="id-empty">
-          <div class="big-id muted-id">Not linked yet</div>
-          <p class="muted">This machine gets its Machine ID when a $50 (PHP 3,840) bond in $NAGA is placed on it on machinefun. Enter the ID here to link this PC.</p>
-          <form id="link-form" class="link-form" autocomplete="off">
-            <label>Machine ID<input id="in-mid" placeholder="As shown on machinefun" spellcheck="false" required></label>
-            <label>Public wallet <span class="opt">(optional)</span><input id="in-wallet" placeholder="The address you bonded from" spellcheck="false"></label>
-            <button class="btn go">Link this machine</button>
+    <div class="note warn-note hidden" id="nn-down"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg><span id="nn-down-v"></span></div>
+    <div class="grid" style="margin-top:8px; align-items:start" id="nn-body">
+      <div class="card s7 rise idcard">
+        <div class="label">This machine on peaqOS</div>
+        <div id="nn-setup" class="hidden">
+          <div class="big-id muted-id">No wallet yet</div>
+          <p class="muted">Naga Node makes this PC's own wallet. It lives on this PC, locked with your passphrase.</p>
+          <form id="f-setup" class="form" autocomplete="off">
+            <label>Passphrase, 8 characters or more<input id="p1" type="password" required minlength="8"></label>
+            <label>Passphrase again<input id="p2" type="password" required minlength="8"></label>
+            <label class="wide hidden" id="restore">The 12 words, in order<textarea id="mn" rows="2" spellcheck="false"></textarea></label>
+            <div class="row"><button class="btn go" id="b-setup">Create the wallet</button><button type="button" class="btn" id="b-restore">Restore a wallet</button></div>
           </form>
-          <div class="note warn-note"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg>
-            <span>Baku will never ask for your private key or recovery phrase, and will refuse them if pasted. Only the Machine ID and public address are needed.</span></div>
         </div>
-        <div id="id-linked" class="hidden">
-          <div class="big-id" id="id-value">–</div>
-          <div class="stat"><span>Wallet</span><b id="id-wallet">–</b></div>
-          <div class="stat"><span>Machine bond · $50 (PHP 3,840)</span><b class="pending-b" id="id-bond">Not checked yet</b></div>
-          <div class="stat"><span>Linked on</span><b id="id-when">–</b></div>
-          <button class="btn sm" id="unlink">Unlink this machine</button>
+        <div id="nn-phrase" class="hidden">
+          <div class="big-id">Your 12 words</div>
+          <p class="muted">Write them on paper now, in order. Anyone with them controls this PC's wallet. Without them, a wiped drive loses it for good. Baku shows them once and keeps no copy.</p>
+          <ol class="words" id="words"></ol>
+          <label class="check"><input type="checkbox" id="wrote"> I wrote them down</label>
+          <button class="btn go" id="b-wrote" disabled>Done</button>
+        </div>
+        <div id="nn-locked" class="hidden">
+          <div class="big-id muted-id">Locked</div>
+          <p class="muted">Unlock the wallet to read this machine's standing on peaqOS.</p>
+          <form id="f-unlock" class="form" autocomplete="off">
+            <label>Passphrase<input id="pu" type="password" required></label>
+            <div class="row"><button class="btn go">Unlock</button></div>
+          </form>
+        </div>
+        <div id="nn-main" class="hidden">
+          <div class="big-id" id="nn-head">–</div>
+          <p class="muted" id="nn-sub"></p>
+          <div id="nn-facts"></div>
+          <div id="nn-quote" class="hidden"></div>
+          <div class="row">
+            <button class="btn go hidden" id="b-quote">Quote the bond</button>
+            <button class="btn go hidden" id="b-activate">Activate this machine</button>
+            <button class="btn" id="b-refresh">Check again</button>
+            <button class="btn" id="b-phrase">Show the 12 words</button>
+            <button class="btn" id="b-lock">Lock</button>
+          </div>
         </div>
       </div>
       <div class="card s5 rise" style="--i:1">
         <div class="label">Naga Node</div>
-        <div class="node-state"><span class="orb-state" id="node-orb"></span><div><b id="node-title">Not running</b><div class="muted" id="node-note">Node status will appear here once the Naga network is connected.</div></div></div>
-        <div class="stat"><span>Uptime</span><b>–</b></div>
-        <div class="stat"><span>Network</span><b>–</b></div>
-        <div class="stat"><span>Last check-in</span><b>–</b></div>
+        <div class="node-state"><span class="orb-state" id="node-orb"></span><div><b id="node-title">Off</b><div class="muted" id="node-note">It sends nothing and takes no work while it is off.</div></div></div>
+        <div id="nn-work"></div>
+        <button class="btn go sm hidden" id="b-switch">Turn Naga Node on</button>
       </div>
       <div class="card s12 rise" style="--i:2">
         <div class="label">How it works</div>
         <div class="steps">
-          <div class="step"><span class="n">1</span><b>Bond your machine</b><span>Place a $50 (PHP 3,840) bond in $NAGA on machinefun.</span></div>
-          <div class="step"><span class="n">2</span><b>Get a Machine ID</b><span>Bonding gives this machine its own ID.</span></div>
-          <div class="step"><span class="n">3</span><b>Link it here</b><span>Enter the ID so Baku knows which machine this is.</span></div>
-          <div class="step"><span class="n">4</span><b>Earn USDC</b><span>Your Naga Node's rewards are paid out in USDC.</span></div>
+          <div class="step"><span class="n">1</span><b>Create the wallet</b><span>On this PC. The 12 words stay with you.</span></div>
+          <div class="step"><span class="n">2</span><b>Add PEAQ</b><span>Enough for peaq's one-year bond and gas. Quote the bond to see the amount.</span></div>
+          <div class="step"><span class="n">3</span><b>Activate</b><span>This machine gets a peaqID and a machine NFT on peaq.</span></div>
+          <div class="step"><span class="n">4</span><b>Turn Naga Node on</b><span>It reports the machine online. It connects no paid work yet.</span></div>
         </div>
       </div>
     </div>
@@ -570,17 +600,30 @@
   <!-- ===================== REWARDS ===================== -->
   <section class="page hidden" id="page-rewards">
     <div class="grid" style="margin-top:8px; align-items:start">
-      <div class="card s4 rise"><div class="label">Total earned</div><div class="big-num">–</div><div class="muted">USDC</div></div>
-      <div class="card s4 rise" style="--i:1"><div class="label">This month</div><div class="big-num">–</div><div class="muted">USDC</div></div>
-      <div class="card s4 rise" style="--i:2"><div class="label">Machine bond</div><div class="big-num bond">$50</div><div class="muted" id="rw-bond">PHP 3,840 · not checked yet</div></div>
+      <div class="card s4 rise"><div class="label">Recorded from apps</div><div class="big-num" id="rw-earned">–</div><div class="muted">US dollars, as each app showed it</div></div>
+      <div class="card s4 rise" style="--i:1"><div class="label">GPU power cost</div><div class="big-num" id="rw-power">–</div><div class="muted">At <input id="kwh" class="kwh" type="number" min="0" step="0.01" value="0.22" aria-label="Electricity price"> US$ per kWh</div></div>
+      <div class="card s4 rise" style="--i:2"><div class="label">Net</div><div class="big-num" id="rw-net">–</div><div class="muted">Profitability varies. You may receive as little as ₱0.</div></div>
       <div class="card s12 rise" style="--i:3">
-        <div class="label">Reward history</div>
-        <div class="empty-state">
-          <span class="badge"><svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="9" width="17" height="11" rx="1.5"/><path d="M2.5 9h19v-2.5h-19zM12 6.5V20"/></svg></span>
-          <b id="rw-title">No rewards yet</b>
-          <span class="muted" id="rw-note">Rewards will appear here once this machine is linked and bonded.</span>
-          <button class="btn go" id="rw-link" data-go="node">Link this machine</button>
-        </div>
+        <div class="label">Apps <span class="muted" id="a-count"></span></div>
+        <div class="tiles" id="a-grid"><div class="muted">Checking…</div></div>
+        <div class="note"><span>One GPU network at a time. A bandwidth network can run beside it. Each network's own app does the work; Baku keeps the clock and reads the GPU every minute while one runs.</span></div>
+      </div>
+      <div class="card s12 rise" style="--i:4">
+        <div class="label">Claim</div>
+        <p class="muted">Each network pays in its own app, so you claim there. Record what it paid here to see the net after power.</p>
+        <div class="table"><table><thead><tr><th>Network</th><th class="num">Hours</th><th class="num">Avg GPU W</th><th class="num">Earned US$</th><th class="num">Power US$</th><th class="num">Net US$</th><th>Claim in</th></tr></thead><tbody id="t-report"></tbody></table></div>
+        <form id="f-earn" class="form earn" autocomplete="off">
+          <label>Network<select id="e-net"></select></label>
+          <label>Day<input id="e-day" type="date" required></label>
+          <label>Amount<input id="e-amt" type="number" step="any" min="0" required></label>
+          <label>Unit<input id="e-unit" placeholder="e.g. USDC" required></label>
+          <label>In US$<input id="e-usd" type="number" step="any" min="0" required></label>
+          <div class="row"><button class="btn go">Record it</button></div>
+        </form>
+      </div>
+      <div class="card s12 rise" style="--i:5">
+        <div class="label">Machine Rewards</div>
+        <p class="muted" id="m-rewards">Naga pays Machine Rewards in USDC for the work a machine does. They are not paid yet, so there is nothing to claim here today.</p>
       </div>
     </div>
   </section>
@@ -931,36 +974,125 @@ async function loadHealth() {
 }
 $("refresh").onclick = loadHealth;
 
-// ---- node, machine id and rewards ---------------------------------------------------
-function showNode(n) {
-  $("id-empty").classList.toggle("hidden", n.linked);
-  $("id-linked").classList.toggle("hidden", !n.linked);
-  $("p-mid").classList.toggle("on", n.linked);
-  $("p-mid-v").textContent = n.linked ? "Machine ID " + n.machine_id : "Machine ID: not linked";
-  if (n.linked) {
-    $("id-value").textContent = n.machine_id;
-    $("id-wallet").textContent = n.wallet ? n.wallet.slice(0, 6) + "…" + n.wallet.slice(-4) : "Not added";
-    $("id-wallet").title = n.wallet || "";
-    $("id-when").textContent = n.linked_at || "–";
-  }
-  $("node-note").textContent = n.node.note;
-  $("rw-title").textContent = n.linked ? "No rewards to show yet" : "No rewards yet";
-  $("rw-note").textContent = n.rewards.note;
-  $("rw-link").classList.toggle("hidden", n.linked);
+// ---- Naga Node: this machine on peaqOS, the apps, and claims -------------------------
+// Baku's server passes these to Naga Node (naga-node/) and nothing else.
+const CLAIM = {salad: "Salad app, Rewards", ionet: "io.net worker dashboard", grass: "Grass dashboard", teneo: "Teneo dashboard", honeygain: "Honeygain dashboard"};
+let nn = null, trial = null, showingPhrase = false, nnBusy = false;
+const hrs = s => s < 3600 ? Math.round(s / 60) + " min" : (s / 3600).toFixed(1) + " h";
+const usd = v => v == null ? "" : (v < 0 ? "-$" : "$") + Math.abs(v).toFixed(2);
+const short = a => a ? a.slice(0, 6) + "…" + a.slice(-4) : "–";
+function stats(box, list) {
+  box.replaceChildren(...list.filter(Boolean).map(([k, v, full]) => {
+    const r = el("div", "stat"); r.append(el("span", "", k)); const b = el("b", "", v); if (full) b.title = full; r.append(b); return r;
+  }));
 }
-async function loadNode() { try { showNode(await api("/api/node")); } catch (e) {} }
-$("link-form").addEventListener("submit", async e => {
-  e.preventDefault();
+function showWords(words) { $("words").replaceChildren(...words.split(" ").map(w => el("li", "", w))); showingPhrase = true; }
+async function nnAct(fn, working) {
+  if (nnBusy) return; nnBusy = true; if (working) toast(working);
+  try { await fn(); if (working) $("toast").classList.remove("show"); } catch (e) { toast(e.message); }
+  finally { nnBusy = false; await loadNode(); }
+}
+function showNode() {
+  const s = nn;
+  const view = showingPhrase ? "nn-phrase" : !s.hasWallet ? "nn-setup" : !s.unlocked ? "nn-locked" : "nn-main";
+  for (const v of ["nn-setup", "nn-phrase", "nn-locked", "nn-main"]) $(v).classList.toggle("hidden", v !== view);
+  const on = s.switch === "on" && s.heartbeat.running;
+  $("p-mid").classList.toggle("on", s.activated);
+  $("p-mid-v").textContent = !s.hasWallet ? "peaqOS: no wallet" : !s.unlocked ? "peaqOS: locked" : s.activated ? (on ? "Naga Node on" : "Naga Node off") : "peaqOS: not activated";
+  $("node-orb").style.background = on ? "var(--brand)" : ""; $("node-title").textContent = on ? "On" : "Off";
+  $("node-note").textContent = !s.activated ? "Activate this machine first." : on ? (s.heartbeat.online ? "peaq sees this machine online. It connects no paid work yet." : "Sending the first heartbeat.") : "It sends nothing and takes no work while it is off.";
+  $("b-switch").classList.toggle("hidden", !(s.unlocked && s.activated));
+  $("b-switch").textContent = on ? "Turn Naga Node off" : "Turn Naga Node on";
+  stats($("nn-work"), [
+    ["Online today", hrs(s.work.todaySeconds)],
+    ["Online in total", s.work.days ? hrs(s.work.totalSeconds) + " over " + s.work.days + (s.work.days === 1 ? " day" : " days") : "0 min"],
+    ["Last heartbeat", s.heartbeat.lastAcceptedAt ? new Date(s.heartbeat.lastAcceptedAt).toLocaleTimeString() : "None yet"],
+    s.heartbeat.error && ["Heartbeat", s.heartbeat.error],
+  ]);
+  if (view !== "nn-main") return;
+  const m = s.machine;
+  $("nn-head").textContent = s.pendingActivation ? "Activation sent" : s.activated ? "Activated" : "Not activated";
+  $("nn-sub").textContent = s.pendingActivation ? "It is waiting to confirm on peaq. Do not send another." : s.activated ? "This machine has its peaqID and machine NFT." : "Activating gives this machine a peaqID and a machine NFT, and bonds PEAQ for one year. Quoting the bond sends nothing.";
+  $("b-quote").classList.toggle("hidden", s.activated || !!s.pendingActivation);
+  if (s.activated || s.pendingActivation) { $("b-activate").classList.add("hidden"); $("nn-quote").classList.add("hidden"); }
+  stats($("nn-facts"), [
+    m && ["Tier", m.tier],
+    m && ["Bond renews by", new Date(m.periodEnd * 1000).toLocaleDateString(undefined, {year: "numeric", month: "long", day: "numeric"})],
+    ["Machine ID", short(s.machineId), s.machineId],
+    ["peaq address", short(s.addresses.peaq), s.addresses.peaq],
+    ["Solana address, for rewards", short(s.addresses.solana), s.addresses.solana],
+    ["Network", s.network === "peaq-mainnet" ? "peaq mainnet" : "agung testnet"],
+    s.error && ["Last check", s.error],
+  ]);
+}
+function showTrial() {
+  const gpuOn = trial.apps.find(a => a.uses === "gpu" && a.running);
+  $("a-count").textContent = trial.apps.some(a => a.running) ? (trial.counting ? "· counting (" + trial.countedBy + ")" : "· not counting, keep Baku open") : "· nothing running";
+  $("a-grid").replaceChildren(...trial.apps.map(a => {
+    const blocked = !a.running && a.uses === "gpu" && gpuOn;
+    const t = el("div", "tile app" + (a.running ? " on" : ""));
+    const top = el("div", "top"); top.append(el("span", "t", a.name), el("span", "s", a.uses === "gpu" ? "GPU" : "Bandwidth"));
+    const b = el("button", "btn sm" + (a.running ? "" : " go"), (a.running ? "Stop " : "Start ") + a.name);
+    b.disabled = !!blocked; b.onclick = () => nnAct(() => api("/api/node/trial/" + (a.running ? "stop" : "start"), {network: a.id}));
+    t.append(top, el("span", "s", a.running ? "Running since " + new Date(a.since).toLocaleString() : blocked ? "Stop " + gpuOn.name + " first" : "Stopped"),
+      el("span", "s", a.launches ? "Baku starts and stops its app." : "Open and close its app yourself."), b);
+    return t;
+  }));
+  let earned = 0, power = 0;
+  $("t-report").replaceChildren(...trial.report.map(r => {
+    earned += r.earnedUsd; power += r.powerCostUsd;
+    const tr = el("tr"); const app = trial.apps.find(a => a.name === r.network);
+    for (const [v, num] of [[r.network], [r.hours, 1], [r.avgGpuWatts ?? "", 1], [usd(r.earnedUsd), 1], [r.uses === "gpu" ? usd(r.powerCostUsd) : "", 1], [usd(r.netUsd), 1], [CLAIM[app && app.id] || ""]])
+      tr.append(el("td", num ? "num" : "", String(v)));
+    return tr;
+  }));
+  $("rw-earned").textContent = usd(earned); $("rw-power").textContent = usd(power); $("rw-net").textContent = usd(earned - power);
+  if (!$("e-net").options.length) {
+    for (const a of trial.apps) { const o = el("option", "", a.name); o.value = a.id; $("e-net").append(o); }
+    $("e-day").value = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  }
+  const sol = nn && nn.addresses && nn.addresses.solana;
+  $("m-rewards").textContent = "Naga pays Machine Rewards in USDC for the work a machine does. They are not paid yet, so there is nothing to claim here today." + (sol ? " When they start, they go to this machine's Solana address, " + sol + "." : "");
+}
+async function loadNode() {
   try {
-    showNode(await api("/api/node/link", {machine_id: $("in-mid").value, wallet: $("in-wallet").value}));
-    $("in-mid").value = $("in-wallet").value = "";
-    $("toast").classList.remove("show");
-  } catch (err) { toast(err.message); $("in-wallet").value = ""; }
-});
-$("unlink").onclick = async () => {
-  if (!confirm("Unlink this machine from its Machine ID? You can link it again any time.")) return;
-  try { showNode(await api("/api/node/unlink", {})); } catch (e) { toast(e.message); }
-};
+    [nn, trial] = await Promise.all([api("/api/node"), api("/api/node/trial?kwh=" + encodeURIComponent($("kwh").value || "0"))]);
+    $("nn-down").classList.add("hidden"); $("nn-body").classList.remove("hidden");
+    showNode(); showTrial();
+  } catch (e) {
+    $("nn-down-v").textContent = e.message; $("nn-down").classList.remove("hidden"); $("nn-body").classList.add("hidden");
+    $("p-mid-v").textContent = "Naga Node: not running";
+  }
+}
+$("b-restore").onclick = () => { const r = $("restore").classList.toggle("hidden"); $("b-setup").textContent = r ? "Create the wallet" : "Restore the wallet"; $("b-restore").textContent = r ? "Restore a wallet" : "Create a new wallet"; };
+$("f-setup").onsubmit = e => { e.preventDefault(); nnAct(async () => {
+  if ($("p1").value !== $("p2").value) throw new Error("The two passphrases do not match.");
+  const restoring = !$("restore").classList.contains("hidden");
+  const r = await api("/api/node/setup", {passphrase: $("p1").value, restore: restoring, mnemonic: restoring ? $("mn").value : undefined});
+  $("p1").value = $("p2").value = $("mn").value = "";
+  if (!restoring) showWords(r.mnemonic);
+}); };
+$("wrote").onchange = () => { $("b-wrote").disabled = !$("wrote").checked; };
+$("b-wrote").onclick = () => { $("words").replaceChildren(); showingPhrase = false; $("wrote").checked = false; $("b-wrote").disabled = true; loadNode(); };
+$("f-unlock").onsubmit = e => { e.preventDefault(); nnAct(async () => { await api("/api/node/unlock", {passphrase: $("pu").value}); $("pu").value = ""; }, "Unlocking and reading peaq."); };
+$("b-lock").onclick = () => nnAct(() => api("/api/node/lock", {}));
+$("b-refresh").onclick = () => nnAct(() => api(nn && nn.pendingActivation ? "/api/node/clear-pending" : "/api/node/refresh", {}), "Reading peaq.");
+$("b-switch").onclick = () => nnAct(() => api(nn.switch === "on" && nn.heartbeat.running ? "/api/node/off" : "/api/node/on", {}), "Talking to peaq.");
+$("b-phrase").onclick = () => { const p = prompt("Passphrase"); if (p) nnAct(async () => showWords((await api("/api/node/phrase", {passphrase: p})).mnemonic)); };
+$("b-quote").onclick = () => nnAct(async () => {
+  const q = await api("/api/node/preview", {});
+  const box = $("nn-quote"); box.classList.remove("hidden");
+  stats(box, [["Bond for one year, " + q.tier + " tier", q.bond + " PEAQ"], ["Gas margin", "0.15 PEAQ"], ["In this machine's wallet", q.balance + " PEAQ"],
+    q.ready ? ["Ready", "The wallet covers the bond and gas"] : ["Still needed", q.shortfall + " PEAQ, to send on peaq to " + short(nn.addresses.peaq), nn.addresses.peaq]]);
+  $("b-activate").classList.toggle("hidden", !q.ready);
+}, "Asking peaq for the bond.");
+$("b-activate").onclick = () => { if (confirm("Bond the PEAQ and activate this machine? The bond cannot be withdrawn.")) nnAct(() => api("/api/node/activate", {confirm: true}), "Sending the activation. This can take a minute. Keep Baku open."); };
+$("kwh").onchange = () => { try { localStorage.setItem("baku-kwh", $("kwh").value); } catch (e) {} loadNode(); };
+try { const k = localStorage.getItem("baku-kwh"); if (k) $("kwh").value = k; } catch (e) {}
+$("f-earn").onsubmit = e => { e.preventDefault(); nnAct(async () => {
+  await api("/api/node/trial/earn", {network: $("e-net").value, day: $("e-day").value, amount: Number($("e-amt").value), unit: $("e-unit").value, usd: Number($("e-usd").value)});
+  $("e-amt").value = $("e-usd").value = "";
+}); };
 
 // ---- chat -------------------------------------------------------------------------------
 let seen = 0, busy = false, pendingId = null, polling = false, ready = false;
@@ -1061,6 +1193,7 @@ setInterval(loadLive, 2000);
 setInterval(loadControls, 20000);
 setInterval(loadHealth, 60000);
 setInterval(greet, 600000);
+setInterval(() => { if (!document.hidden && !nnBusy && !showingPhrase) loadNode(); }, 15000);
 </script>
 </body>
 </html>

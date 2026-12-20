@@ -8,6 +8,9 @@ serpent that lives on your PC and helps with three things:
 3. **PC health**: what is slowing the machine down, what is taking up space, and
    Microsoft Defender status and scans.
 
+It also holds **Naga Node** (the `naga-node/` folder), the app that puts a Naga machine on peaqOS and runs the
+DePIN trial. Baku's Node and Rewards pages are its face: see "Naga Node inside Baku" below.
+
 Everything runs on the device. The language model is served locally by
 [Ollama](https://ollama.com); no data is sent to a cloud service.
 
@@ -85,6 +88,24 @@ Override with environment variables:
 - Money totals are computed in code, not by the language model.
 - Virus detection is delegated to Microsoft Defender.
 
+## Naga Node inside Baku
+
+Naga Node is JavaScript, because peaq's SDK is JavaScript only. It moved here from `vibejedi/naga-DePIN-Baku` on
+20 December 2026 with its history, and it imports nothing from outside `naga-node/`, so it can be audited on its own
+(start with `naga-node/AUDIT.md`).
+
+- Baku starts it on first use as a child process (`naga-node service`). It listens on 127.0.0.1 only and gives its
+  address and token to Baku alone. Closing Baku locks the wallet and stops it.
+- Baku's page never talks to it directly. `src/baku/node.py` checks Baku's own token, then passes on a fixed list of
+  routes. No route can set which program a network starts.
+- **Node page:** create or restore the machine's wallet, unlock it, quote peaq's one-year bond (sends nothing),
+  activate (asks first; the bond cannot be withdrawn), turn Naga Node on or off.
+- **Rewards page:** start and stop each DePIN network's clock (one GPU network at a time), record what each network
+  paid, and see the net after GPU power. Each network pays in its own app, so claims happen there. Naga's Machine
+  Rewards are paid in USDC and have not started. Profitability varies. You may receive as little as ₱0.
+- From source it needs Node.js 22+ and `npm ci` in `naga-node/`. The packaged `Baku.exe` carries `node.exe` and a
+  one-file bundle (`npm run bundle`), so it needs neither.
+
 ## Development
 
 ```bash
@@ -94,6 +115,9 @@ pip install -e ".[dev]"
 ```bash
 pytest
 ```
+
+Naga Node: `cd naga-node && npm ci && npm test`. Test runs use `NAGA_NODE_HOME` set to an empty folder; the Python
+tests set it for you.
 
 Layout: `src/baku/agent.py` is the conversation loop, `src/baku/llm.py` talks to Ollama,
 and each file in `src/baku/tools/` registers tools with the `@tool` decorator.

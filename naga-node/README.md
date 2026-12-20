@@ -6,7 +6,8 @@ The app that runs on a Naga laptop and puts it on peaqOS. Version 0.1 is a proto
 wallet, quotes and sends the peaqOS activation, turns the node on and off, and reports the laptop online.
 It connects no paid work yet, so a laptop running it earns nothing today.
 
-It lives in this repository (`vibejedi/naga-DePIN-Baku`) beside Baku, apart from the naga.industries website.
+It lives inside the Baku app's repository (`vibejedi/baku`), moved from `vibejedi/naga-DePIN-Baku` on 20 December
+2026 with its history. It imports nothing from outside this folder, so it can be audited on its own.
 
 ## Run it
 
@@ -86,8 +87,8 @@ Limits, stated plainly:
 - **Power is the GPU alone**, from `nvidia-smi`. The whole machine draws more, so the true net is lower. Some laptops report no GPU power at all; the report then shows hours and earnings only.
 - **This is a measuring tool, not an integration.** Building a network into Naga Node for customers needs that network's agreement and its developer kit.
 
-The Baku Control Center (`../baku/control-center`, added 14 December 2026) runs the trial from a page: its Apps tab
-starts and stops networks, its Claim tab records earnings and shows the net, its Check tab reads the GPU and peaqOS.
+The Baku app runs the trial from its Rewards page: it starts and stops networks, records earnings and shows the net
+after GPU power. Its Node page holds the wallet, the bond quote, activation and the on/off switch.
 
 Step-by-step setup on Windows (the Anito first, then the LAKAN): [`docs/setup-lakan-windows.md`](docs/setup-lakan-windows.md).
 
@@ -100,8 +101,10 @@ Naga Node will live inside the Baku app. What that means for the code, so nothin
    so a Baku app written in JavaScript (Electron) can import it directly. A Baku app written in Rust (Tauri) or
    native code would talk to the local service instead; that needs a way for a local app to authenticate, since
    today the token lives only in the dashboard page. Decide which once the Baku app's stack is chosen.
-   The first face inside Baku exists: the Baku Control Center (`../baku/control-center`) imports the engine and
-   the dashboard server and serves its own page, which an Electron window or a Tauri webview can load as it is.
+   Decided 20 December 2026: the Baku app is Python, so it runs Naga Node as a child process
+   (`naga-node service`, which prints its address and token once on stdout) and passes a fixed list of routes on
+   from its own token-checked server (`../src/baku/node.py`). The packaged `Baku.exe` carries `node.exe` and a
+   one-file bundle of Naga Node (`npm run bundle`).
 2. **Baku comes first on the GPU.** Baku runs its model on the same GPU (or NPU) that GPU networks rent out. Rule:
    while Baku is answering, GPU networks pause; bandwidth networks may continue. The trial's "one GPU network at
    a time" check is where that rule will live.
