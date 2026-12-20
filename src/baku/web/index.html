@@ -325,6 +325,9 @@
   body.ready .mood i { background: var(--brand); }
   body.thinking .mood i { animation: blink 1s ease-in-out infinite; }
   body.asking .mood i { background: var(--warn); }
+  .lang { display: flex; align-items: center; gap: 6px; margin-top: 6px; color: var(--muted); font-size: 12px; }
+  .lang select { font: inherit; color: var(--text); background: var(--inset); border: 1px solid var(--line-strong); border-radius: 8px; padding: 2px 6px; }
+  .lang select:focus { outline: none; border-color: var(--accent); }
   .d-head .tools { margin-left: auto; display: flex; gap: 6px; }
   #banner { display: none; margin: 12px 16px 0; padding: 11px 13px; border-radius: 12px; font-size: 13px; border: 1px solid var(--warn); background: var(--warn-soft); }
   #banner code { background: var(--inset); padding: 2px 6px; border-radius: 6px; user-select: all; }
@@ -634,7 +637,8 @@
   <div class="d-head">
     <div class="avatar"><div class="ring"></div><div class="ping"></div><div class="ping"></div>
       <video class="face" poster="/baku.png" muted loop playsinline preload="auto" aria-hidden="true"><source src="/baku.webm" type="video/webm"><source src="/baku.mp4" type="video/mp4"></video></div>
-    <div><h2>BAKU</h2><div class="mood"><i></i><span id="mood">Waking up…</span></div></div>
+    <div><h2>BAKU</h2><div class="mood"><i></i><span id="mood">Waking up…</span></div>
+      <label class="lang">Answers in <select id="lang" aria-label="Language Baku answers in"></select></label></div>
     <div class="tools">
       <button class="icon-btn" id="reset" title="New chat"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
       <button class="icon-btn" id="close" title="Close"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
@@ -1094,6 +1098,19 @@ $("f-earn").onsubmit = e => { e.preventDefault(); nnAct(async () => {
   $("e-amt").value = $("e-usd").value = "";
 }); };
 
+// ---- answer language ---------------------------------------------------------------
+async function loadSettings() {
+  try {
+    const s = await api("/api/settings");
+    $("lang").replaceChildren(...s.languages.map(l => { const o = el("option", "", l.name); o.value = l.id; return o; }));
+    $("lang").value = s.language;
+  } catch (e) {}
+}
+$("lang").onchange = async () => {
+  try { await api("/api/settings", {language: $("lang").value}); const v = $("lang").value; toast(v === "auto" ? "Baku will answer in the language you write in, from your next message." : "Baku will answer in " + $("lang").selectedOptions[0].textContent + " from your next message."); }
+  catch (e) { toast(e.message); loadSettings(); }
+};
+
 // ---- chat -------------------------------------------------------------------------------
 let seen = 0, busy = false, pendingId = null, polling = false, ready = false;
 const TOOL_NOTES = {
@@ -1188,7 +1205,7 @@ async function loadStatus() {
 }
 
 go(location.hash.slice(1) || "home"); greet();
-loadStatus(); loadControls(); loadLive(); loadHealth(); loadNode(); poll();
+loadSettings(); loadStatus(); loadControls(); loadLive(); loadHealth(); loadNode(); poll();
 setInterval(loadLive, 2000);
 setInterval(loadControls, 20000);
 setInterval(loadHealth, 60000);

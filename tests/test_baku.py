@@ -499,3 +499,34 @@ def test_app_reaches_naga_node(app, fresh_node):
     assert c.call("api/node/trial/set", {"network": "salad", "command": "calc"})[0] == 404
     node.service.stop()  # Baku closing stops Naga Node; the next call starts it again
     assert c.call("api/node")[0] == 200
+
+
+# --- answer language ---------------------------------------------------------
+
+from baku import settings
+
+
+def test_language_defaults_to_english_and_reaches_the_model():
+    assert settings.load()["language"] == "english"
+    llm = FakeLLM([{"role": "assistant", "content": "hi"}])
+    Agent(llm, confirm=lambda t, a: False).ask("kumusta")
+    assert "Always answer in English" in llm.seen[0][0]["content"]
+
+
+def test_language_choice_is_saved_and_checked():
+    settings.save({"language": "auto"})
+    assert "language the owner writes in" in settings.language_rule()
+    settings.save({"language": "filipino"})
+    assert "Always answer in Filipino" in settings.language_rule()
+    with pytest.raises(ValueError):
+        settings.save({"language": "klingon"})
+    assert settings.load()["language"] == "filipino"
+
+
+def test_app_language_endpoints(app):
+    c = app([])
+    code, s = c.call("api/settings")
+    assert code == 200 and s["language"] == "english" and any(l["id"] == "auto" for l in s["languages"])
+    assert c.call("api/settings", {"language": "japanese"})[1]["language"] == "japanese"
+    assert c.call("api/settings", {"language": "nope"})[0] == 400
+    assert c.call("api/settings", {"language": "english"}, token="wrong")[0] == 403

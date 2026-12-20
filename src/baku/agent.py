@@ -6,6 +6,7 @@ import re
 from datetime import datetime
 from typing import Callable
 
+from . import settings
 from .tools import Tool, load_all
 
 PERSONA = """You are Baku, a small, friendly sea serpent (short for Bakunawa) who lives in \
@@ -46,7 +47,7 @@ class Agent:
 
     def _system(self) -> dict:
         now = datetime.now().strftime("%A %Y-%m-%d %H:%M")
-        return {"role": "system", "content": f"{PERSONA}\nCurrent local time: {now}"}
+        return {"role": "system", "content": f"{PERSONA}- {settings.language_rule()}\nCurrent local time: {now}"}
 
     def _run_tool(self, name: str, args: dict) -> str:
         tool = self.tools.get(name)

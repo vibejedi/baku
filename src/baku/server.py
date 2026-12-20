@@ -13,7 +13,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from . import __version__, node
+from . import __version__, node, settings
 from .agent import Agent
 from .config import device_name, gpu_vram_mb, pick_tier, ram_gb
 from .llm import LLMError, OllamaClient
@@ -284,6 +284,8 @@ def make_handler(session: Session, token: str, sampler: LiveSampler):
             if path == "/api/node" or path.startswith("/api/node/"):
                 code, data = node.handle("GET", path[len("/api/node"):], query=query)
                 return self._json(data, code)
+            if path == "/api/settings":
+                return self._json(settings.public())
             if path == "/api/controls":
                 return self._json(controls.get_state())
             if path == "/api/state":
@@ -319,6 +321,14 @@ def make_handler(session: Session, token: str, sampler: LiveSampler):
                     return self._json({"error": "bad request"}, 400)
                 code, data = node.handle("POST", self.path[len("/api/node"):], body)
                 return self._json(data, code)
+            if self.path == "/api/settings":
+                if not isinstance(body, dict):
+                    return self._json({"error": "bad request"}, 400)
+                try:
+                    settings.save({"language": str(body.get("language", ""))})
+                    return self._json(settings.public())
+                except ValueError as e:
+                    return self._json({"error": str(e)}, 400)
             if self.path == "/api/reset":
                 ok = session.reset()
                 return self._json({"ok": ok}, 200 if ok else 409)

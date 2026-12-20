@@ -71,7 +71,14 @@ Override with environment variables:
 | `BAKU_TIER` | Force `gpu` or `cpu` |
 | `BAKU_MODEL` | Any Ollama model that supports tool calling |
 | `BAKU_OLLAMA_URL` | Ollama address (default `http://127.0.0.1:11434`) |
-| `BAKU_HOME` | Where the database and undo journal live (default `%LOCALAPPDATA%\Baku`) |
+| `BAKU_HOME` | Where the database, undo journal and settings live (default `%LOCALAPPDATA%\Baku`) |
+
+## Answer language
+
+Baku answers in English by default. The "Answers in" menu in the chat panel changes that: pick
+"Match my message" to have Baku answer in the language you write in, or one fixed language
+(Filipino, Cebuano, Spanish, Chinese, Japanese, Korean, Indonesian, Arabic). The choice is saved
+in `settings.json` in `BAKU_HOME` and applies from your next message.
 
 ## Safety rules built into the tools
 
