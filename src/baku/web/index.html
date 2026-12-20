@@ -1,0 +1,1199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Baku Control Center</title>
+<style>
+  /* ---------- themes ----------
+     Roles: neutrals for surfaces and text; --brand (teal) for live data and "on" states;
+     --accent (coral) for what you act on: selection, primary buttons, highlights. */
+  :root, :root[data-theme=dark] {
+    color-scheme: dark;
+    --bg: #0d0f11; --bg-glow: rgba(47, 216, 207, .06); --rail-bg: #090b0c;
+    --card: #15181b; --card-2: #1b1f23; --inset: #101315; --hover: #20252a;
+    --line: rgba(255, 255, 255, .07); --line-strong: rgba(255, 255, 255, .15);
+    --text: #eceef0; --muted: #9aa3ab; --dim: #69727a;
+    --brand: #2fd8cf; --brand-2: #1fb2aa; --brand-soft: rgba(47, 216, 207, .13); --brand-line: rgba(47, 216, 207, .45);
+    --accent: #ff7d5c; --accent-2: #f2603d; --accent-ink: #2a0d03; --accent-soft: rgba(255, 125, 92, .14);
+    --warn: #f5b83d; --warn-soft: rgba(245, 184, 61, .1); --bad: #ff6369; --bad-soft: rgba(255, 99, 105, .1);
+    --track: rgba(255, 255, 255, .08); --bubble-user: #2a3036; --bubble-text: #eceef0;
+    --shadow: 0 1px 0 rgba(255, 255, 255, .03) inset, 0 10px 30px rgba(0, 0, 0, .28);
+    --glow: drop-shadow(0 0 5px currentColor); --scrim: rgba(0, 0, 0, .5);
+    --hero: linear-gradient(115deg, #1a2226 0%, #141a1d 50%, #111416 100%); --wave: .5; --sea: 120, 232, 226;
+  }
+  :root[data-theme=light] {
+    color-scheme: light;
+    --bg: #f1f3f5; --bg-glow: rgba(10, 163, 154, .07); --rail-bg: #ffffff;
+    --card: #ffffff; --card-2: #f5f7f8; --inset: #eef1f3; --hover: #eef1f3;
+    --line: rgba(17, 24, 30, .08); --line-strong: rgba(17, 24, 30, .17);
+    --text: #14181b; --muted: #59646d; --dim: #8b959d;
+    --brand: #0aa39a; --brand-2: #088d85; --brand-soft: rgba(10, 163, 154, .1); --brand-line: rgba(10, 163, 154, .45);
+    --accent: #2563eb; --accent-2: #1d4fd8; --accent-ink: #ffffff; --accent-soft: rgba(37, 99, 235, .1);
+    --warn: #b7791f; --warn-soft: rgba(214, 150, 40, .1); --bad: #d63c42; --bad-soft: rgba(214, 60, 66, .08);
+    --track: rgba(17, 24, 30, .08); --bubble-user: #14181b; --bubble-text: #ffffff;
+    --shadow: 0 1px 2px rgba(17, 24, 30, .05), 0 6px 20px rgba(17, 24, 30, .06);
+    --glow: none; --scrim: rgba(17, 24, 30, .25);
+    --hero: linear-gradient(115deg, #ffffff 0%, #f3fbfa 55%, #e8f6f5 100%); --wave: .35; --sea: 10, 163, 154;
+  }
+  :root {
+    --display: "Bahnschrift", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+    --ease: cubic-bezier(.22, 1, .36, 1); --spring: cubic-bezier(.34, 1.45, .64, 1);
+    --rail: 88px; --drawer: 410px;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { color: var(--text); font: 14px/1.5 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+         background: radial-gradient(90% 60% at 25% -10%, var(--bg-glow), transparent 60%) var(--bg) fixed;
+         display: grid; grid-template-columns: var(--rail) minmax(0, 1fr); overflow: hidden; transition: background-color .3s, color .3s; }
+  button, input, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; background: none; border: 0; padding: 0; }
+  button:disabled { cursor: default; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+  svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .label { font-family: var(--display); font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+  .muted { color: var(--muted); font-size: 13px; }
+  .hidden { display: none !important; }
+  #sea { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+
+  /* ---------- navigation rail ---------- */
+  nav { position: relative; z-index: 3; display: flex; flex-direction: column; align-items: stretch; gap: 4px;
+        padding: 16px 0; background: var(--rail-bg); border-right: 1px solid var(--line); }
+  .brand { display: grid; place-items: center; margin-bottom: 18px; }
+  .brand img { width: 50px; height: 50px; border-radius: 50%; border: 2px solid var(--brand); background: #061014; }
+  .nav { position: relative; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 11px 4px;
+         color: var(--dim); font-size: 12px; transition: color .25s; }
+  .nav:hover { color: var(--text); }
+  .nav[aria-current=page] { color: var(--text); font-weight: 600; }
+  .nav::before { content: ""; position: absolute; left: 0; top: 14px; bottom: 14px; width: 3px; border-radius: 0 3px 3px 0;
+                 background: var(--accent); transform: scaleY(0); transition: transform .35s var(--spring); }
+  .nav[aria-current=page]::before { transform: scaleY(1); }
+  .nav .ico { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; transition: .3s var(--ease); }
+  .nav:hover .ico { background: var(--hover); }
+  .nav[aria-current=page] .ico { background: var(--accent-soft); color: var(--accent); }
+  .nav .dot { position: absolute; top: 12px; right: 24px; width: 9px; height: 9px; border-radius: 50%; background: var(--warn);
+              box-shadow: 0 0 0 3px var(--rail-bg); }
+  nav .spacer { flex: 1; }
+
+  /* ---------- main ---------- */
+  main { position: relative; z-index: 1; height: 100vh; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+  header { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 18px; padding: 18px 30px 14px;
+           background: linear-gradient(180deg, var(--bg) 62%, transparent); }
+  header h1 { margin: 0; font: 600 23px/1.15 var(--display); letter-spacing: .02em; }
+  header .sub { color: var(--muted); font-size: 13px; margin-top: 3px; }
+  header .right { margin-left: auto; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+  .pill { display: flex; align-items: center; gap: 7px; border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px;
+          font-size: 12px; color: var(--muted); background: var(--card); }
+  .pill .d { width: 7px; height: 7px; border-radius: 50%; background: var(--bad); }
+  .pill.ok .d { background: var(--brand); }
+  .pill svg.i { width: 17px; height: 17px; }
+  .icon-btn { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; color: var(--muted);
+              border: 1px solid var(--line); background: var(--card); transition: .2s; }
+  .icon-btn:hover { color: var(--text); border-color: var(--line-strong); }
+  .icon-btn svg.i { width: 18px; height: 18px; }
+  #theme .sun { display: none; } :root[data-theme=light] #theme .sun { display: block; } :root[data-theme=light] #theme .moon { display: none; }
+  .ask-btn { display: flex; align-items: center; gap: 8px; padding: 6px 15px 6px 6px; border-radius: 999px; font-weight: 600;
+             background: var(--accent); color: var(--accent-ink); transition: .25s; }
+  .ask-btn img { width: 26px; height: 26px; border-radius: 50%; background: #061014; }
+  .ask-btn:hover { background: var(--accent-2); }
+
+  .page { padding: 4px 30px 34px; animation: pagein .45s var(--ease) both; }
+  .section-title { display: flex; align-items: center; gap: 10px; margin: 26px 0 12px; }
+  .section-title h2 { margin: 0; font: 600 16px var(--display); letter-spacing: .03em; }
+  .section-title h2::before { content: ""; display: inline-block; width: 4px; height: 14px; border-radius: 2px; background: var(--accent);
+                              margin-right: 10px; vertical-align: -1px; }
+  .section-title .more { margin-left: auto; color: var(--muted); font-size: 13px; transition: color .2s; }
+  .section-title .more:hover { color: var(--accent); }
+  .grid { display: grid; gap: 14px; grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  .card { position: relative; grid-column: span 12; background: var(--card); border: 1px solid var(--line); border-radius: 18px;
+          padding: 18px; box-shadow: var(--shadow); transition: background-color .3s, border-color .3s; }
+  .card > .label { display: flex; align-items: center; margin-bottom: 14px; gap: 10px; }
+  .card > .label .act { margin-left: auto; letter-spacing: 0; text-transform: none; font-family: inherit; font-size: 12px;
+                        border: 1px solid var(--line); border-radius: 999px; padding: 3px 11px; color: var(--muted); transition: .2s; }
+  .card > .label .act:hover:not(:disabled) { color: var(--accent); border-color: var(--accent); }
+  .s3 { grid-column: span 3; } .s4 { grid-column: span 4; } .s5 { grid-column: span 5; } .s6 { grid-column: span 6; }
+  .s7 { grid-column: span 7; } .s8 { grid-column: span 8; } .s9 { grid-column: span 9; }
+  .rise { animation: rise .6s var(--ease) both; animation-delay: calc(var(--i, 0) * 60ms); }
+
+  /* hero */
+  .hero { display: flex; align-items: center; gap: 28px; padding: 26px 30px; min-height: 196px; overflow: hidden; isolation: isolate; background: var(--hero); }
+  .hero .waves { position: absolute; inset: 0; z-index: -1; opacity: var(--wave); }
+  .hero .waves path { fill: none; stroke: var(--brand); stroke-width: 1; }
+  .hero .w1 { animation: drift 14s linear infinite; } .hero .w2 { animation: drift 22s linear infinite reverse; opacity: .5; }
+  .hero .w3 { animation: drift 30s linear infinite; opacity: .3; }
+  .avatar { position: relative; flex: none; border-radius: 50%; }
+  .avatar video, .avatar img { position: absolute; inset: 6%; width: 88%; height: 88%; border-radius: 50%; object-fit: cover; background: #061014; }
+  .avatar .ring { position: absolute; inset: 0; border-radius: 50%;
+                  background: conic-gradient(from 0deg, transparent 0 55%, var(--brand) 80%, var(--accent) 96%, transparent 100%);
+                  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px));
+                  mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px)); animation: spin 9s linear infinite; }
+  .avatar .ping { position: absolute; inset: 3%; border-radius: 50%; border: 1px solid var(--brand); opacity: 0; }
+  body.thinking .avatar .ring { animation-duration: 1.5s; }
+  body.thinking .avatar .ping { animation: ping 1.8s var(--ease) infinite; }
+  body.thinking .avatar .ping + .ping { animation-delay: .9s; }
+  body.asking .avatar .ring { background: conic-gradient(from 0deg, transparent 0 40%, var(--warn) 85%, transparent 100%); animation-duration: 3s; }
+  .hero .avatar { width: 148px; height: 148px; }
+  .hero .copy { min-width: 0; flex: 1; }
+  .hero .hi { font: 600 30px/1.15 var(--display); margin: 0; letter-spacing: .01em; }
+  .hero .state { margin: 8px 0 18px; color: var(--muted); font-size: 15px; display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+  .hero .state .d { width: 9px; height: 9px; border-radius: 50%; background: var(--brand); }
+  .hero .state.warn .d { background: var(--warn); }
+  .hero .state a { color: var(--accent); cursor: pointer; text-decoration: none; font-weight: 600; }
+  .hero form { display: flex; gap: 8px; max-width: 560px; }
+  .hero input { flex: 1; min-width: 0; padding: 11px 15px; border-radius: 12px; background: var(--inset); border: 1px solid var(--line-strong); }
+  .hero input:focus { outline: none; border-color: var(--accent); }
+  .hero input::placeholder { color: var(--dim); }
+
+  /* quick actions */
+  .qa { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: 24px 14px 18px; min-height: 150px;
+        transition: .35s var(--ease); }
+  .qa:hover { transform: translateY(-3px); border-color: var(--line-strong); background: var(--card-2); }
+  .qa:active { transform: scale(.98); }
+  .badge { display: grid; place-items: center; width: 52px; height: 58px; margin-bottom: 6px; color: var(--muted);
+           clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); background: var(--inset); transition: .35s var(--ease); }
+  .qa:hover .badge { background: var(--accent); color: var(--accent-ink); }
+  .badge svg.i { width: 24px; height: 24px; }
+  .qa b { font: 600 15px var(--display); letter-spacing: .02em; }
+  .qa span { color: var(--muted); font-size: 12px; }
+
+  /* vitals tiles */
+  .vitals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .vt { display: flex; align-items: center; gap: 14px; padding: 12px; border-radius: 14px; background: var(--inset); border: 1px solid var(--line); min-width: 0; }
+  .ring-g { position: relative; width: 92px; height: 92px; flex: none; color: var(--brand); }
+  .ring-g svg { width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
+  .ring-g .tk { fill: none; stroke: var(--track); stroke-width: 7; stroke-dasharray: 3 2.2; }
+  .ring-g .fl { fill: none; stroke: currentColor; stroke-width: 7; stroke-linecap: round; transition: stroke-dashoffset .9s var(--ease), color .4s; filter: var(--glow); }
+  .ring-g.warn { color: var(--warn); } .ring-g.bad { color: var(--bad); }
+  .ring-g .v { position: absolute; inset: 0; display: grid; place-items: center; font: 600 22px var(--display); color: var(--text); }
+  .ring-g .v small { font-size: 12px; color: var(--muted); margin-left: 1px; }
+  .vt .t { font: 600 16px var(--display); letter-spacing: .04em; }
+  .vt .l { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .vt .info { min-width: 0; }
+
+  /* mode bar */
+  .modes { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 14px; border-radius: 12px;
+           background: var(--inset); border: 1px solid var(--line); padding: 4px; }
+  .modes .thumb { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / 4); border-radius: 9px;
+                  background: var(--accent); box-shadow: 0 4px 14px var(--accent-soft); transition: transform .45s var(--spring), opacity .3s; }
+  .modes button { position: relative; display: flex; align-items: center; justify-content: center; gap: 7px; padding: 9px 4px;
+                  border-radius: 9px; color: var(--muted); font-weight: 600; transition: color .3s; }
+  .modes button:hover:not(:disabled):not(.sel) { color: var(--text); }
+  .modes button.sel { color: var(--accent-ink); }
+  .modes button svg.i { width: 17px; height: 17px; }
+  .modes.na { opacity: .45; }
+  .modes.big { background: var(--card); box-shadow: var(--shadow); }
+  .modes.big button { padding: 14px 6px; font-size: 15px; }
+  .mode-hint { color: var(--muted); font-size: 12px; margin-top: 8px; min-height: 18px; }
+
+  /* switch rows (home) */
+  .sw-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 4px; border-bottom: 1px solid var(--line); text-align: left; }
+  .sw-row:last-of-type { border-bottom: 0; }
+  .sw-row .ico { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 11px; background: var(--inset); color: var(--dim); transition: .3s; }
+  .sw-row .nm { flex: 1; min-width: 0; } .sw-row .nm div:last-child { color: var(--dim); font-size: 12px; }
+  .knob { width: 40px; height: 22px; border-radius: 999px; background: var(--track); position: relative; flex: none; transition: .3s;
+          box-shadow: 0 0 0 1px var(--line) inset; }
+  .knob::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--dim);
+                 transition: .35s var(--spring); }
+  .on .knob { background: var(--brand); box-shadow: none; } .on .knob::after { left: 21px; background: #ffffff; }
+  .sw-row.on .ico { color: var(--brand); background: var(--brand-soft); }
+  .sw-row.on .nm div:last-child { color: var(--brand); }
+  .na { opacity: .45; } .wait { opacity: .7; pointer-events: none; }
+
+  /* switch tiles (controls page) */
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+  .tile { display: flex; flex-direction: column; gap: 14px; padding: 16px; border-radius: 16px; text-align: left; border: 1px solid var(--line);
+          background: var(--card); box-shadow: var(--shadow); transition: .3s var(--ease); min-width: 0; }
+  .tile:hover:not(:disabled) { border-color: var(--line-strong); transform: translateY(-2px); }
+  .tile:active:not(:disabled) { transform: scale(.97); }
+  .tile .top { display: flex; justify-content: space-between; align-items: center; }
+  .tile svg.i { width: 28px; height: 28px; color: var(--dim); transition: .3s; }
+  .tile .t { font: 600 16px var(--display); }
+  .tile .s { color: var(--dim); font-size: 12px; }
+  .tile.on { border-color: var(--brand-line); background: linear-gradient(160deg, var(--brand-soft), transparent 70%), var(--card); }
+  .tile.on svg.i { color: var(--brand); }
+  .tile.on .s { color: var(--brand); }
+
+  /* sliders */
+  .slide { margin-top: 14px; }
+  .slide .head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .slide .head b { font: 600 17px var(--display); color: var(--accent); }
+  .slide .hint { color: var(--dim); font-size: 12px; margin-top: 4px; }
+  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 24px; background: none; margin: 4px 0 0; }
+  input[type=range]::-webkit-slider-runnable-track { height: 6px; border-radius: 3px;
+    background: linear-gradient(90deg, var(--accent) var(--p, 50%), var(--track) var(--p, 50%)); }
+  input[type=range]::-moz-range-track { height: 6px; border-radius: 3px; background: var(--track); }
+  input[type=range]::-moz-range-progress { height: 6px; border-radius: 3px; background: var(--accent); }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; margin-top: -6px; border-radius: 50%;
+    background: #ffffff; border: 3px solid var(--accent); box-shadow: 0 2px 8px rgba(0, 0, 0, .25); transition: transform .2s; }
+  input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: #ffffff; border: 3px solid var(--accent); }
+  input[type=range]:active::-webkit-slider-thumb { transform: scale(1.2); }
+  input[type=range]:disabled { opacity: .4; }
+  .flash { animation: flash 1.2s var(--ease); }
+
+  /* performance page */
+  .mode-card { display: flex; gap: 16px; align-items: flex-start; }
+  .mode-card .badge { flex: none; margin: 0; background: var(--accent); color: var(--accent-ink); }
+  .mode-card h3 { margin: 0 0 4px; font: 600 18px var(--display); }
+  .mode-card ul { margin: 6px 0 0; padding-left: 18px; color: var(--muted); }
+  .stat { display: flex; justify-content: space-between; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+  .stat:last-child { border-bottom: 0; } .stat span:first-child { color: var(--muted); } .stat b { font: 600 15px var(--display); }
+  #chart { width: 100%; height: 190px; display: block; }
+  #chart .gl { stroke: var(--line); stroke-width: 1; }
+  #chart path.line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+  #chart .c-cpu { stroke: var(--brand); } #chart .c-ram { stroke: var(--accent); stroke-opacity: .8; }
+  #chart .st { stop-color: var(--brand); }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; color: var(--muted); font-size: 12px; margin-top: 8px; }
+  .legend b { color: var(--text); font: 600 13px var(--display); }
+  .legend .sw { display: inline-block; width: 10px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+  .legend .sw.cpu { background: var(--brand); } .legend .sw.ram { background: var(--accent); }
+  .legend .net { margin-left: auto; }
+  .note { display: flex; gap: 10px; padding: 11px 13px; border-radius: 12px; background: var(--inset); border: 1px dashed var(--line-strong);
+          color: var(--muted); font-size: 13px; margin-top: 14px; }
+
+  /* health page */
+  .rec { padding: 12px 14px; border-radius: 12px; border: 1px solid var(--warn); background: var(--warn-soft); margin-bottom: 8px; }
+  .rec p { margin: 0 0 3px; font-weight: 600; } .rec .do { color: var(--muted); font-size: 12px; }
+  .calm { display: flex; align-items: center; gap: 10px; color: var(--muted); padding: 4px 0; }
+  .calm i { width: 10px; height: 10px; border-radius: 50%; background: var(--brand); animation: blink 2.4s ease-in-out infinite; }
+  .rowbar { margin-bottom: 10px; }
+  .rowbar .kv { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; }
+  .rowbar .kv span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rowbar .kv span:last-child { color: var(--muted); flex: none; }
+  .bar { height: 5px; border-radius: 3px; background: var(--track); margin-top: 5px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; border-radius: 3px; background: var(--brand); transition: width .9s var(--ease); }
+  .bar i.warn { background: var(--warn); } .bar i.bad { background: var(--bad); }
+
+  .btn { border: 1px solid var(--line-strong); background: var(--card); border-radius: 10px; padding: 7px 14px; transition: .2s; }
+  .btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+  .btn.go { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+  .btn.go:hover:not(:disabled) { background: var(--accent-2); border-color: var(--accent-2); color: var(--accent-ink); }
+  .btn.sm { padding: 4px 11px; font-size: 12px; margin-top: 8px; }
+  .btn:disabled { opacity: .5; }
+
+  /* node and rewards */
+  .pill.mid { cursor: pointer; transition: .2s; } .pill.mid:hover { border-color: var(--accent); color: var(--text); }
+  .pill.mid.on { color: var(--text); border-color: var(--accent); } .pill.mid.on svg.i { color: var(--accent); }
+  .idcard { background: linear-gradient(140deg, var(--accent-soft), transparent 55%), var(--card); }
+  .big-id { font: 600 30px/1.2 var(--display); letter-spacing: .04em; margin: 2px 0 10px; overflow-wrap: anywhere; }
+  .muted-id { color: var(--dim); }
+  .form { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; align-items: end; margin-top: 14px; }
+  .form label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: var(--muted); }
+  .form .wide { grid-column: 1 / -1; }
+  .form input, .form select, .form textarea, .kwh { padding: 9px 11px; border-radius: 10px; background: var(--inset); border: 1px solid var(--line-strong); font: inherit; font-size: 14px; color: var(--text); }
+  .form input:focus, .form select:focus, .form textarea:focus, .kwh:focus { outline: none; border-color: var(--accent); }
+  .kwh { width: 76px; padding: 2px 6px; font-size: 13px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .form .row { margin-top: 0; }
+  .words { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 6px 14px; margin: 12px 0; padding-left: 22px; font: 600 15px var(--display); }
+  .check { display: flex; gap: 8px; align-items: center; margin: 6px 0 10px; color: var(--muted); }
+  .tile.app { gap: 8px; } .tile.app .btn { align-self: flex-start; }
+  .table { overflow-x: auto; margin-top: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th { color: var(--muted); font-weight: 500; } td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .warn-note { border-color: var(--warn); border-style: solid; background: var(--warn-soft); }
+  .warn-note svg.i { color: var(--warn); }
+  .pending-b { color: var(--muted) !important; font-weight: 500 !important; }
+  .node-state { display: flex; align-items: center; gap: 14px; padding: 4px 0 12px; }
+  .node-state b { font: 600 17px var(--display); }
+  .orb-state { width: 14px; height: 14px; border-radius: 50%; background: var(--dim); box-shadow: 0 0 0 5px var(--track); flex: none; }
+  .steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  .step { display: flex; flex-direction: column; gap: 4px; padding: 14px; border-radius: 14px; background: var(--inset); border: 1px solid var(--line); }
+  .step .n { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: var(--accent-ink);
+             font: 600 14px var(--display); margin-bottom: 6px; }
+  .step span:last-child { color: var(--muted); font-size: 12px; }
+  .big-num { font: 600 34px/1.1 var(--display); color: var(--dim); }
+  .big-num.bond { color: var(--text); }
+  .empty-state { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 26px 10px; }
+  .empty-state .badge { margin-bottom: 4px; }
+  .empty-state b { font: 600 16px var(--display); }
+  .s12 { grid-column: span 12; }
+  @media (max-width: 1000px) { .steps { grid-template-columns: 1fr 1fr; } }
+
+  /* ---------- Baku drawer ---------- */
+  #scrim { position: fixed; inset: 0; z-index: 4; background: var(--scrim); opacity: 0; pointer-events: none; transition: opacity .35s; }
+  #drawer { position: fixed; top: 0; right: 0; bottom: 0; z-index: 5; width: min(var(--drawer), 100vw); display: flex; flex-direction: column;
+            background: var(--card); border-left: 1px solid var(--line-strong); box-shadow: -24px 0 60px rgba(0, 0, 0, .3);
+            transform: translateX(105%); transition: transform .45s var(--ease); }
+  body.chat-open #drawer { transform: none; }
+  body.chat-open #scrim { opacity: 1; pointer-events: auto; }
+  .d-head { display: flex; align-items: center; gap: 13px; padding: 16px 16px 12px; border-bottom: 1px solid var(--line); }
+  .d-head .avatar { width: 58px; height: 58px; }
+  .d-head h2 { margin: 0; font: 600 19px/1 var(--display); letter-spacing: .2em; }
+  .mood { color: var(--muted); font-size: 12px; margin-top: 5px; display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+  .mood i { width: 7px; height: 7px; border-radius: 50%; background: var(--dim); }
+  body.ready .mood i { background: var(--brand); }
+  body.thinking .mood i { animation: blink 1s ease-in-out infinite; }
+  body.asking .mood i { background: var(--warn); }
+  .d-head .tools { margin-left: auto; display: flex; gap: 6px; }
+  #banner { display: none; margin: 12px 16px 0; padding: 11px 13px; border-radius: 12px; font-size: 13px; border: 1px solid var(--warn); background: var(--warn-soft); }
+  #banner code { background: var(--inset); padding: 2px 6px; border-radius: 6px; user-select: all; }
+  #log { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 9px; background: var(--card-2);
+         scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+  .msg { max-width: 88%; padding: 9px 13px; border-radius: 15px; white-space: pre-wrap; overflow-wrap: anywhere; animation: rise .35s var(--ease) both; }
+  .msg.user { align-self: flex-end; background: var(--bubble-user); color: var(--bubble-text); border-bottom-right-radius: 4px; }
+  .msg.baku { align-self: flex-start; background: var(--card); border: 1px solid var(--line); border-left: 3px solid var(--brand); border-bottom-left-radius: 4px; }
+  .msg.error { align-self: flex-start; background: var(--bad-soft); border: 1px solid var(--bad); }
+  .tnote { align-self: flex-start; color: var(--dim); font-size: 12px; padding-left: 4px; animation: rise .3s var(--ease) both; }
+  .tnote::before { content: "› "; color: var(--accent); }
+  .hello { margin: auto 8px; color: var(--muted); text-align: center; font-size: 13px; }
+  #confirm { display: none; margin: 10px 16px; padding: 13px; border-radius: 14px; border: 1px solid var(--warn); background: var(--warn-soft); animation: rise .3s var(--ease) both; }
+  #confirm .label { color: var(--warn); font-weight: 600; }
+  #confirm pre { margin: 8px 0 10px; white-space: pre-wrap; overflow-wrap: anywhere; font-family: inherit; font-size: 13px; max-height: 180px; overflow-y: auto; }
+  #confirm .row { display: flex; gap: 8px; }
+  #chips { display: flex; gap: 7px; padding: 10px 16px 0; overflow-x: auto; scrollbar-width: none; }
+  #chips::-webkit-scrollbar { display: none; }
+  #chips button { flex: none; background: var(--inset); border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px;
+                  font-size: 12px; color: var(--muted); transition: .2s; }
+  #chips button:hover:not(:disabled) { color: var(--accent); border-color: var(--accent); }
+  #chips button:disabled { opacity: .45; }
+  #form { display: flex; gap: 8px; padding: 10px 16px 16px; }
+  #text { flex: 1; min-width: 0; resize: none; height: 42px; padding: 10px 13px; border-radius: 12px; background: var(--inset); border: 1px solid var(--line); }
+  #text:focus { outline: none; border-color: var(--accent); }
+  #text::placeholder { color: var(--dim); }
+
+  #toast { position: fixed; left: 50%; bottom: 22px; transform: translate(-50%, 30px); opacity: 0; z-index: 6; background: var(--card); color: var(--text);
+           border: 1px solid var(--bad); border-radius: 12px; padding: 10px 16px; max-width: 80vw; transition: .35s var(--ease); pointer-events: none;
+           box-shadow: var(--shadow); }
+  #toast.show { transform: translate(-50%, 0); opacity: 1; }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes ping { 0% { transform: scale(1); opacity: .7; } 100% { transform: scale(1.5); opacity: 0; } }
+  @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
+  @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  @keyframes pagein { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  @keyframes drift { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+  @keyframes flash { 0% { box-shadow: 0 0 0 0 var(--accent); } 100% { box-shadow: 0 0 0 18px transparent; } }
+
+  @media (max-width: 1280px) { .s3 { grid-column: span 6; } .s4, .s5, .s7, .s8, .s9 { grid-column: span 12; } .vitals { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 1000px) { .vitals { grid-template-columns: 1fr; } .s6 { grid-column: span 12; } }
+  @media (max-width: 720px) {
+    body { grid-template-columns: 1fr; }
+    nav { position: fixed; left: 0; right: 0; bottom: 0; flex-direction: row; padding: 4px 6px; border-right: 0; border-top: 1px solid var(--line); }
+    nav .brand, nav .spacer { display: none; }
+    .nav { flex: 1; padding: 6px 2px; font-size: 11px; } .nav::before { display: none; } .nav .dot { right: 30%; top: 6px; }
+    main { padding-bottom: 76px; }
+    header { padding: 14px 16px 10px; flex-wrap: wrap; } .page { padding: 4px 16px 30px; }
+    .hero { flex-direction: column; text-align: center; padding: 22px 18px; } .hero form { margin: 0 auto; } .hero .state { justify-content: center; }
+    .s3 { grid-column: span 6; } .qa { min-height: 0; padding: 18px 10px 14px; }
+    .modes button span { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    #sea, .hero .waves { display: none; }
+  }
+</style>
+<script>
+  // Set the theme before the page paints, so there is no flash of the wrong one.
+  (function () {
+    let saved = null;
+    try { saved = localStorage.getItem("baku-theme"); } catch (e) {}
+    const system = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+    document.documentElement.dataset.theme = saved === "light" || saved === "dark" ? saved : system;
+  })();
+</script>
+</head>
+<body>
+<canvas id="sea"></canvas>
+
+<nav aria-label="Sections">
+  <div class="brand"><img src="/baku.png" alt="Baku"></div>
+  <button class="nav" data-page="home"><span class="ico"><svg class="i" viewBox="0 0 24 24"><path d="M3.5 11 12 4l8.5 7M6 9.5V20h12V9.5M10 20v-5h4v5"/></svg></span>Home</button>
+  <button class="nav" data-page="performance"><span class="ico"><svg class="i" viewBox="0 0 24 24"><path d="M4 18a8 8 0 1 1 16 0M12 18l4-6M8 7.5l.6 1M4.6 12l1 .3M19.4 12l-1 .3M16 7.5l-.6 1"/></svg></span>Performance</button>
+  <button class="nav" data-page="controls"><span class="ico"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="6"/><circle cx="15" cy="12" r="3"/></svg></span>Controls</button>
+  <button class="nav" data-page="health"><span class="ico"><svg class="i" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/><path d="M8 12h2l1-2 2 4 1-2h2"/></svg></span>Health</button>
+  <button class="nav" data-page="node"><span class="ico"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l7.5 4.3v9.4L12 21l-7.5-4.3V7.3z"/><circle cx="12" cy="12" r="2.5"/><path d="M12 3v6.5M12 14.5V21M4.5 7.3l5.3 3.4M14.2 13.3l5.3 3.4M19.5 7.3l-5.3 3.4M9.8 13.3l-5.3 3.4"/></svg></span>Node</button>
+  <button class="nav" data-page="rewards"><span class="ico"><svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="9" width="17" height="11" rx="1.5"/><path d="M2.5 9h19v-2.5h-19zM12 6.5V20M12 6.5C10.5 3 6.5 3.5 7.5 5.5c.6 1.1 2.8 1 4.5 1zM12 6.5c1.5-3.5 5.5-3 4.5-1-.6 1.1-2.8 1-4.5 1z"/></svg></span>Rewards</button>
+  <div class="spacer"></div>
+  <button class="nav" id="nav-baku"><span class="ico"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01"/></svg></span>Baku<i class="dot hidden" id="nav-dot"></i></button>
+</nav>
+
+<main>
+  <header>
+    <div><h1 id="device">This PC</h1><div class="sub" id="where">Baku Control Center</div></div>
+    <div class="right">
+      <span class="pill" id="p-batt"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="7" width="16" height="10" rx="2"/><path d="M21 10.5v3"/></svg><span id="p-batt-v">–</span></span>
+      <button class="pill mid" id="p-mid" data-go="node" title="This machine on peaqOS"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l7.5 4.3v9.4L12 21l-7.5-4.3V7.3z"/><circle cx="12" cy="12" r="2.5"/></svg><span id="p-mid-v">Naga Node</span></button>
+      <span class="pill" id="p-model"><i class="d"></i><span id="p-model-v">Model</span></span>
+      <button class="icon-btn" id="theme" title="Switch between light and dark" aria-label="Switch between light and dark">
+        <svg class="i moon" viewBox="0 0 24 24"><path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z"/></svg>
+        <svg class="i sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg>
+      </button>
+      <button class="ask-btn" id="ask-top"><img src="/baku.png" alt="">Ask Baku</button>
+    </div>
+  </header>
+
+  <!-- ===================== HOME ===================== -->
+  <section class="page" id="page-home">
+    <div class="card hero rise">
+      <svg class="waves" viewBox="0 0 1200 200" preserveAspectRatio="none" aria-hidden="true">
+        <path class="w1" d="M0 120 Q75 90 150 120 T300 120 T450 120 T600 120 T750 120 T900 120 T1050 120 T1200 120 T1350 120 T1500 120 T1650 120 T1800 120 T1950 120 T2100 120 T2250 120 T2400 120"/>
+        <path class="w2" d="M0 150 Q100 115 200 150 T400 150 T600 150 T800 150 T1000 150 T1200 150 T1400 150 T1600 150 T1800 150 T2000 150 T2200 150 T2400 150"/>
+        <path class="w3" d="M0 80 Q120 50 240 80 T480 80 T720 80 T960 80 T1200 80 T1440 80 T1680 80 T1920 80 T2160 80 T2400 80"/>
+      </svg>
+      <div class="avatar"><div class="ring"></div><div class="ping"></div><div class="ping"></div>
+        <video class="face" poster="/baku.png" muted loop playsinline preload="auto" aria-hidden="true"><source src="/baku.webm" type="video/webm"><source src="/baku.mp4" type="video/mp4"></video></div>
+      <div class="copy">
+        <h2 class="hi" id="greet">Hello.</h2>
+        <div class="state" id="summary"><i class="d"></i><span>Checking on your PC…</span></div>
+        <form id="hero-form"><input id="hero-text" placeholder="Ask Baku anything about this PC…" autocomplete="off"><button class="btn go">Ask</button></form>
+      </div>
+    </div>
+
+    <div class="section-title"><h2>Quick actions</h2></div>
+    <div class="grid">
+      <button class="card qa s3 rise" style="--i:1" data-ask="Check my PC's health and recommend fixes">
+        <span class="badge"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></span>
+        <b>Health check</b><span>Find what's slowing this PC down</span></button>
+      <button class="card qa s3 rise" style="--i:2" data-ask="My laptop feels hot. What can we do?">
+        <span class="badge"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5 12 6l2.5-1.5M9.5 19.5 12 18l2.5 1.5"/></svg></span>
+        <b>Cool it down</b><span>Quieter fans, less heat</span></button>
+      <button class="card qa s3 rise" style="--i:3" data-ask="Tidy my Desktop">
+        <span class="badge"><svg class="i" viewBox="0 0 24 24"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6H9l2 2h8.5A1.5 1.5 0 0 1 21 9.5V18a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18z"/></svg></span>
+        <b>Tidy my files</b><span>Sort the Desktop into folders</span></button>
+      <button class="card qa s3 rise" style="--i:4" data-ask="What reminders do I have, and how much have I spent this month?">
+        <span class="badge"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4M8.5 14.5l2 2 4-4"/></svg></span>
+        <b>My day</b><span>Reminders and spending</span></button>
+    </div>
+
+    <div class="section-title"><h2>At a glance</h2><button class="more" data-go="performance">Performance ›</button></div>
+    <div class="grid">
+      <div class="card s8 rise" style="--i:5">
+        <div class="vitals">
+          <div class="vt"><div class="ring-g" id="g-cpu"></div><div class="info"><div class="t">Processor</div><div class="l" id="cpu-l1">–</div><div class="l" id="cpu-l2"></div></div></div>
+          <div class="vt"><div class="ring-g" id="g-ram"></div><div class="info"><div class="t">Memory</div><div class="l" id="ram-l1">–</div><div class="l" id="ram-l2"></div></div></div>
+          <div class="vt"><div class="ring-g" id="g-gpu"></div><div class="info"><div class="t">Graphics</div><div class="l" id="gpu-l1">–</div><div class="l" id="gpu-l2"></div></div></div>
+        </div>
+        <div class="modes" data-modes></div>
+        <div class="mode-hint" data-mode-hint></div>
+      </div>
+      <div class="card s4 rise" style="--i:6">
+        <div class="label">Quick switches <button class="act" data-go="controls">All controls</button></div>
+        <div id="sw-rows"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== PERFORMANCE ===================== -->
+  <section class="page hidden" id="page-performance">
+    <div class="section-title" style="margin-top:8px"><h2>Power mode</h2></div>
+    <div class="modes big" data-modes></div>
+    <div class="grid" style="margin-top:14px">
+      <div class="card s7 rise" id="mode-card"><div class="mode-card">
+        <span class="badge" id="mode-badge"></span>
+        <div><h3 id="mode-title">–</h3><div class="muted" id="mode-desc"></div><ul id="mode-list"></ul></div>
+      </div></div>
+      <div class="card s5 rise" style="--i:1" id="custom-card">
+        <div class="label">Custom tuning</div>
+        <div class="slide" style="margin-top:0">
+          <div class="head"><span>Processor power limit</span><b id="cpu-val">–</b></div>
+          <input type="range" id="cpu-limit" min="30" max="100" step="5" value="100" disabled>
+          <div class="hint">Lower runs cooler and quieter and saves battery, but slower. 100% removes the limit.</div>
+        </div>
+        <div class="note"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg>
+          <span>Fan curves and temperature targets are set by the laptop's own firmware, so they aren't adjustable here yet.</span></div>
+      </div>
+      <div class="card s8 rise" style="--i:2">
+        <div class="label">Activity · last 2 minutes</div>
+        <svg id="chart" viewBox="0 0 300 100" preserveAspectRatio="none">
+          <defs><linearGradient id="g-area" x1="0" y1="0" x2="0" y2="1"><stop class="st" offset="0" stop-opacity=".3"/><stop class="st" offset="1" stop-opacity="0"/></linearGradient></defs>
+          <line class="gl" x1="0" x2="300" y1="25" y2="25"/><line class="gl" x1="0" x2="300" y1="50" y2="50"/><line class="gl" x1="0" x2="300" y1="75" y2="75"/>
+          <path id="area-cpu" fill="url(#g-area)"/><path id="line-ram" class="line c-ram" stroke-dasharray="4 4"/><path id="line-cpu" class="line c-cpu"/>
+        </svg>
+        <div class="legend">
+          <span><i class="sw cpu"></i>Processor <b id="l-cpu">–</b></span>
+          <span><i class="sw ram"></i>Memory <b id="l-ram">–</b></span>
+          <span class="net">↓ <b id="l-down">–</b> &nbsp; ↑ <b id="l-up">–</b></span>
+        </div>
+      </div>
+      <div class="card s4 rise" style="--i:3"><div class="label">Graphics card</div><div id="gpu-stats"><div class="muted">Checking…</div></div></div>
+    </div>
+  </section>
+
+  <!-- ===================== CONTROLS ===================== -->
+  <section class="page hidden" id="page-controls">
+    <div class="section-title" style="margin-top:8px"><h2>Connections and privacy</h2></div>
+    <div class="tiles" id="tiles"></div>
+    <div class="section-title"><h2>Display</h2></div>
+    <div class="grid"><div class="card s6">
+      <div class="slide" style="margin-top:0">
+        <div class="head"><span>Screen brightness</span><b id="bri-val">–</b></div>
+        <input type="range" id="brightness" min="5" max="100" step="1" value="70" disabled>
+        <div class="hint" id="bri-hint"></div>
+      </div>
+    </div></div>
+  </section>
+
+  <!-- ===================== HEALTH ===================== -->
+  <section class="page hidden" id="page-health">
+    <div class="grid" style="margin-top:8px; align-items:start">
+      <div class="card s6 rise"><div class="label">Baku noticed <button class="act" id="refresh">Check again</button></div><div id="recs"><div class="muted">Checking…</div></div></div>
+      <div class="card s6 rise" style="--i:1"><div class="label">This PC</div><div id="pc-stats"><div class="muted">Checking…</div></div></div>
+      <div class="card s6 rise" style="--i:2"><div class="label">Storage</div><div id="drives"><div class="muted">Checking…</div></div></div>
+      <div class="card s6 rise" style="--i:3"><div class="label">Heaviest programs</div><div id="procs"><div class="muted">Checking…</div></div></div>
+    </div>
+  </section>
+  <!-- ===================== NODE ===================== -->
+  <!-- Naga Node runs beside Baku (naga-node/). Everything here comes from it; nothing is guessed. -->
+  <section class="page hidden" id="page-node">
+    <div class="note warn-note hidden" id="nn-down"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg><span id="nn-down-v"></span></div>
+    <div class="grid" style="margin-top:8px; align-items:start" id="nn-body">
+      <div class="card s7 rise idcard">
+        <div class="label">This machine on peaqOS</div>
+        <div id="nn-setup" class="hidden">
+          <div class="big-id muted-id">No wallet yet</div>
+          <p class="muted">Naga Node makes this PC's own wallet. It lives on this PC, locked with your passphrase.</p>
+          <form id="f-setup" class="form" autocomplete="off">
+            <label>Passphrase, 8 characters or more<input id="p1" type="password" required minlength="8"></label>
+            <label>Passphrase again<input id="p2" type="password" required minlength="8"></label>
+            <label class="wide hidden" id="restore">The 12 words, in order<textarea id="mn" rows="2" spellcheck="false"></textarea></label>
+            <div class="row"><button class="btn go" id="b-setup">Create the wallet</button><button type="button" class="btn" id="b-restore">Restore a wallet</button></div>
+          </form>
+        </div>
+        <div id="nn-phrase" class="hidden">
+          <div class="big-id">Your 12 words</div>
+          <p class="muted">Write them on paper now, in order. Anyone with them controls this PC's wallet. Without them, a wiped drive loses it for good. Baku shows them once and keeps no copy.</p>
+          <ol class="words" id="words"></ol>
+          <label class="check"><input type="checkbox" id="wrote"> I wrote them down</label>
+          <button class="btn go" id="b-wrote" disabled>Done</button>
+        </div>
+        <div id="nn-locked" class="hidden">
+          <div class="big-id muted-id">Locked</div>
+          <p class="muted">Unlock the wallet to read this machine's standing on peaqOS.</p>
+          <form id="f-unlock" class="form" autocomplete="off">
+            <label>Passphrase<input id="pu" type="password" required></label>
+            <div class="row"><button class="btn go">Unlock</button></div>
+          </form>
+        </div>
+        <div id="nn-main" class="hidden">
+          <div class="big-id" id="nn-head">–</div>
+          <p class="muted" id="nn-sub"></p>
+          <div id="nn-facts"></div>
+          <div id="nn-quote" class="hidden"></div>
+          <div class="row">
+            <button class="btn go hidden" id="b-quote">Quote the bond</button>
+            <button class="btn go hidden" id="b-activate">Activate this machine</button>
+            <button class="btn" id="b-refresh">Check again</button>
+            <button class="btn" id="b-phrase">Show the 12 words</button>
+            <button class="btn" id="b-lock">Lock</button>
+          </div>
+        </div>
+      </div>
+      <div class="card s5 rise" style="--i:1">
+        <div class="label">Naga Node</div>
+        <div class="node-state"><span class="orb-state" id="node-orb"></span><div><b id="node-title">Off</b><div class="muted" id="node-note">It sends nothing and takes no work while it is off.</div></div></div>
+        <div id="nn-work"></div>
+        <button class="btn go sm hidden" id="b-switch">Turn Naga Node on</button>
+      </div>
+      <div class="card s12 rise" style="--i:2">
+        <div class="label">How it works</div>
+        <div class="steps">
+          <div class="step"><span class="n">1</span><b>Create the wallet</b><span>On this PC. The 12 words stay with you.</span></div>
+          <div class="step"><span class="n">2</span><b>Add PEAQ</b><span>Enough for peaq's one-year bond and gas. Quote the bond to see the amount.</span></div>
+          <div class="step"><span class="n">3</span><b>Activate</b><span>This machine gets a peaqID and a machine NFT on peaq.</span></div>
+          <div class="step"><span class="n">4</span><b>Turn Naga Node on</b><span>It reports the machine online. It connects no paid work yet.</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== REWARDS ===================== -->
+  <section class="page hidden" id="page-rewards">
+    <div class="grid" style="margin-top:8px; align-items:start">
+      <div class="card s4 rise"><div class="label">Recorded from apps</div><div class="big-num" id="rw-earned">–</div><div class="muted">US dollars, as each app showed it</div></div>
+      <div class="card s4 rise" style="--i:1"><div class="label">GPU power cost</div><div class="big-num" id="rw-power">–</div><div class="muted">At <input id="kwh" class="kwh" type="number" min="0" step="0.01" value="0.22" aria-label="Electricity price"> US$ per kWh</div></div>
+      <div class="card s4 rise" style="--i:2"><div class="label">Net</div><div class="big-num" id="rw-net">–</div><div class="muted">Profitability varies. You may receive as little as ₱0.</div></div>
+      <div class="card s12 rise" style="--i:3">
+        <div class="label">Apps <span class="muted" id="a-count"></span></div>
+        <div class="tiles" id="a-grid"><div class="muted">Checking…</div></div>
+        <div class="note"><span>One GPU network at a time. A bandwidth network can run beside it. Each network's own app does the work; Baku keeps the clock and reads the GPU every minute while one runs.</span></div>
+      </div>
+      <div class="card s12 rise" style="--i:4">
+        <div class="label">Claim</div>
+        <p class="muted">Each network pays in its own app, so you claim there. Record what it paid here to see the net after power.</p>
+        <div class="table"><table><thead><tr><th>Network</th><th class="num">Hours</th><th class="num">Avg GPU W</th><th class="num">Earned US$</th><th class="num">Power US$</th><th class="num">Net US$</th><th>Claim in</th></tr></thead><tbody id="t-report"></tbody></table></div>
+        <form id="f-earn" class="form earn" autocomplete="off">
+          <label>Network<select id="e-net"></select></label>
+          <label>Day<input id="e-day" type="date" required></label>
+          <label>Amount<input id="e-amt" type="number" step="any" min="0" required></label>
+          <label>Unit<input id="e-unit" placeholder="e.g. USDC" required></label>
+          <label>In US$<input id="e-usd" type="number" step="any" min="0" required></label>
+          <div class="row"><button class="btn go">Record it</button></div>
+        </form>
+      </div>
+      <div class="card s12 rise" style="--i:5">
+        <div class="label">Machine Rewards</div>
+        <p class="muted" id="m-rewards">Naga pays Machine Rewards in USDC for the work a machine does. They are not paid yet, so there is nothing to claim here today.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="scrim"></div>
+<aside id="drawer" aria-label="Chat with Baku">
+  <div class="d-head">
+    <div class="avatar"><div class="ring"></div><div class="ping"></div><div class="ping"></div>
+      <video class="face" poster="/baku.png" muted loop playsinline preload="auto" aria-hidden="true"><source src="/baku.webm" type="video/webm"><source src="/baku.mp4" type="video/mp4"></video></div>
+    <div><h2>BAKU</h2><div class="mood"><i></i><span id="mood">Waking up…</span></div></div>
+    <div class="tools">
+      <button class="icon-btn" id="reset" title="New chat"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+      <button class="icon-btn" id="close" title="Close"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+  </div>
+  <div id="banner"></div>
+  <div id="log"><div class="hello" id="hello">I live on this PC, and nothing you tell me leaves it.<br>Ask me anything about it.</div></div>
+  <div id="confirm">
+    <div class="label">Baku needs your OK</div>
+    <pre id="confirm-what"></pre>
+    <div class="row"><button class="btn go" id="allow">Allow</button><button class="btn" id="deny">Don't allow</button></div>
+  </div>
+  <div id="chips">
+    <button>Check my PC and recommend fixes</button>
+    <button>What's using my memory?</button>
+    <button>What's taking up space in Downloads?</button>
+    <button>Is Defender on?</button>
+  </div>
+  <form id="form"><textarea id="text" placeholder="Ask Baku…"></textarea><button class="btn go" id="send">Send</button></form>
+</aside>
+<div id="toast"></div>
+
+<script>
+const TOKEN = "__TOKEN__";
+const $ = id => document.getElementById(id);
+const $$ = sel => document.querySelectorAll(sel);
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+async function api(path, body) {
+  const r = await fetch(path, {
+    method: body ? "POST" : "GET",
+    headers: {"X-Baku-Token": TOKEN, "Content-Type": "application/json"},
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const data = await r.json();
+  if (!r.ok && data.error) throw new Error(data.error);
+  return data;
+}
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+let toastTimer;
+function toast(text) {
+  $("toast").textContent = text; $("toast").classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => $("toast").classList.remove("show"), 4500);
+}
+const level = (v, warn, bad) => v >= bad ? "bad" : v >= warn ? "warn" : "";
+const gb = mb => mb >= 1024 ? (mb / 1024).toFixed(1) + " GB" : Math.round(mb) + " MB";
+if (!calm) $$("video.face").forEach(v => v.play().catch(() => {}));
+
+// ---- pages ----------------------------------------------------------------------
+const PAGES = ["home", "performance", "controls", "health", "node", "rewards"];
+function go(page) {
+  if (!PAGES.includes(page)) page = "home";
+  for (const p of PAGES) $("page-" + p).classList.toggle("hidden", p !== page);
+  $$(".nav[data-page]").forEach(n => n.dataset.page === page ? n.setAttribute("aria-current", "page") : n.removeAttribute("aria-current"));
+  if (location.hash.slice(1) !== page) history.replaceState(null, "", "#" + page);
+  document.querySelector("main").scrollTop = 0;
+}
+$$(".nav[data-page]").forEach(n => n.onclick = () => go(n.dataset.page));
+$$("[data-go]").forEach(b => b.onclick = () => go(b.dataset.go));
+addEventListener("hashchange", () => go(location.hash.slice(1)));
+
+// ---- drawer -----------------------------------------------------------------------
+function openChat(focus = true) {
+  document.body.classList.add("chat-open");
+  if (focus) setTimeout(() => $("text").focus(), 300);
+}
+function closeChat() { document.body.classList.remove("chat-open"); }
+$("ask-top").onclick = $("nav-baku").onclick = () => openChat();
+$("close").onclick = $("scrim").onclick = closeChat;
+addEventListener("keydown", e => { if (e.key === "Escape") closeChat(); });
+
+// ---- light / dark ---------------------------------------------------------------------
+let seaColor = "120, 232, 226";
+function applyTheme(theme, remember) {
+  document.documentElement.dataset.theme = theme;
+  seaColor = getComputedStyle(document.documentElement).getPropertyValue("--sea").trim() || seaColor;
+  if (remember) { try { localStorage.setItem("baku-theme", theme); } catch (e) {} }
+}
+$("theme").onclick = () => applyTheme(document.documentElement.dataset.theme === "light" ? "dark" : "light", true);
+matchMedia("(prefers-color-scheme: light)").addEventListener("change", e => {
+  let saved = null;
+  try { saved = localStorage.getItem("baku-theme"); } catch (err) {}
+  if (!saved) applyTheme(e.matches ? "light" : "dark", false);  // follow Windows until the owner picks
+});
+applyTheme(document.documentElement.dataset.theme || "dark", false);
+
+// ---- background bubbles -------------------------------------------------------------
+(function sea() {
+  if (calm) return;
+  const c = $("sea"), x = c.getContext("2d");
+  let w, h, last = 0;
+  const bubbles = Array.from({length: 22}, () => ({x: Math.random(), y: Math.random(), r: 1 + Math.random() * 3,
+                                                   v: .006 + Math.random() * .013, s: Math.random() * 6.28}));
+  const size = () => { w = c.width = innerWidth; h = c.height = innerHeight; };
+  addEventListener("resize", size); size();
+  (function frame(t) {
+    requestAnimationFrame(frame);
+    if (document.hidden || t - last < 40) return;
+    const dt = Math.min((t - last) / 1000, .1); last = t;
+    x.clearRect(0, 0, w, h);
+    for (const b of bubbles) {
+      b.y -= b.v * dt; b.s += dt;
+      if (b.y < -.03) { b.y = 1.03; b.x = Math.random(); }
+      x.beginPath(); x.arc((b.x + Math.sin(b.s) * .006) * w, b.y * h, b.r, 0, 6.2832);
+      x.strokeStyle = "rgba(" + seaColor + ", " + (.08 + b.r * .04) + ")"; x.lineWidth = 1; x.stroke();
+    }
+  })(0);
+})();
+
+// ---- ring gauges ----------------------------------------------------------------------
+const CIRC = 2 * Math.PI * 40;
+const rings = {};
+for (const id of ["g-cpu", "g-ram", "g-gpu"]) {
+  const g = $(id);
+  g.innerHTML = '<svg viewBox="0 0 100 100"><circle class="tk" cx="50" cy="50" r="40"/><circle class="fl" cx="50" cy="50" r="40" stroke-dasharray="' +
+    CIRC + '" stroke-dashoffset="' + CIRC + '"/></svg><div class="v"><span>–</span></div>';
+  rings[id] = {g, fl: g.querySelector(".fl"), v: g.querySelector(".v"), shown: 0};
+}
+function setRing(id, value, cls, unit = "%") {
+  const R = rings[id];
+  if (value == null) { R.g.className = "ring-g"; R.fl.setAttribute("stroke-dashoffset", CIRC); R.v.innerHTML = "<span>–</span>"; return; }
+  R.g.className = "ring-g " + (cls || "");
+  R.fl.setAttribute("stroke-dashoffset", CIRC * (1 - Math.min(Math.max(value, 0), 100) / 100));
+  const from = R.shown, start = performance.now(); R.shown = value;
+  const draw = n => R.v.innerHTML = "<span>" + Math.round(n) + "<small>" + unit + "</small></span>";
+  if (calm) return draw(value);
+  (function tick(now) {
+    const k = Math.min((now - start) / 700, 1);
+    draw(from + (value - from) * (1 - Math.pow(1 - k, 3)));
+    if (k < 1 && R.shown === value) requestAnimationFrame(tick);
+  })(start);
+}
+
+// ---- live readings ------------------------------------------------------------------
+function chartPath(values) {
+  const n = values.length;
+  if (n < 2) return "";
+  return values.map((v, i) => (i ? "L" : "M") + (300 - (n - 1 - i) * (300 / 59)).toFixed(1) + " " + (98 - v * .96).toFixed(1)).join(" ");
+}
+const speed = kbps => kbps >= 1000 ? (kbps / 1000).toFixed(1) + " Mbps" : kbps + " kbps";
+function stats(rows) {
+  return rows.filter(r => r[1] != null).map(([k, v]) => { const d = el("div", "stat"); d.append(el("span", "", k), el("b", "", v)); return d; });
+}
+
+async function loadLive() {
+  let d;
+  try { d = await api("/api/live"); } catch (e) { return; }
+  if (d.cpu == null) return;
+  setRing("g-cpu", d.cpu, level(d.cpu, 75, 92));
+  $("cpu-l1").textContent = d.cpu_ghz ? d.cpu_ghz.toFixed(2) + " GHz" : "In use";
+  setRing("g-ram", d.ram, level(d.ram, 80, 92));
+  $("ram-l1").textContent = d.ram_used_gb + " / " + d.ram_total_gb + " GB";
+  const g = d.gpu;
+  if (g) {
+    setRing("g-gpu", g.load_percent, level(g.temperature_c || 0, 78, 88));
+    $("gpu-l1").textContent = [g.temperature_c != null && g.temperature_c + "°C", g.power_watts != null && Math.round(g.power_watts) + " W"].filter(Boolean).join("  ·  ");
+    $("gpu-l2").textContent = g.fan_percent != null ? "Fan " + g.fan_percent + "%" : g.name.replace(/NVIDIA |GeForce | Laptop GPU/g, "");
+    $("gpu-stats").replaceChildren(...stats([["Card", g.name.replace("NVIDIA ", "")], ["Temperature", g.temperature_c != null ? g.temperature_c + " °C" : null],
+      ["Power draw", g.power_watts != null ? g.power_watts + " W" : null], ["Load", g.load_percent != null ? g.load_percent + "%" : null],
+      ["Fan", g.fan_percent != null ? g.fan_percent + "%" : null], ["Memory", g.vram_total_mb ? gb(g.vram_used_mb) + " of " + gb(g.vram_total_mb) : null]]));
+  } else {
+    setRing("g-gpu", null); $("gpu-l1").textContent = "No NVIDIA card found";
+    $("gpu-stats").replaceChildren(el("div", "muted", "This PC has no NVIDIA graphics card, so there is nothing to show here."));
+  }
+  const b = d.battery;
+  $("p-batt").classList.toggle("hidden", !(b && b.has_battery));
+  if (b && b.has_battery) $("p-batt-v").textContent = b.percent + "%" + (b.plugged_in ? " · charging" : b.minutes_left ? " · " + Math.floor(b.minutes_left / 60) + "h " + b.minutes_left % 60 + "m" : "");
+  const cpu = chartPath(d.history.cpu);
+  $("line-cpu").setAttribute("d", cpu);
+  $("area-cpu").setAttribute("d", cpu ? cpu + " L300 100 L" + (300 - (d.history.cpu.length - 1) * (300 / 59)).toFixed(1) + " 100 Z" : "");
+  $("line-ram").setAttribute("d", chartPath(d.history.ram));
+  $("l-cpu").textContent = Math.round(d.cpu) + "%"; $("l-ram").textContent = Math.round(d.ram) + "%";
+  $("l-down").textContent = speed(d.net.down_kbps); $("l-up").textContent = speed(d.net.up_kbps);
+}
+
+// ---- controls ---------------------------------------------------------------------------
+const ICON = {
+  wifi: '<path d="M2.5 9a15 15 0 0 1 19 0M5.8 12.6a10 10 0 0 1 12.4 0M9 16a5 5 0 0 1 6 0"/><circle cx="12" cy="19.3" r=".9" fill="currentColor"/>',
+  bluetooth: '<path d="M7 7.5l10 9-5 4.5V3l5 4.5-10 9"/>',
+  camera: '<path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h8A2.5 2.5 0 0 1 16 8.5v7a2.5 2.5 0 0 1-2.5 2.5h-8A2.5 2.5 0 0 1 3 15.5zM16 10.5l5-3v9l-5-3"/>',
+  microphone: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/>',
+  quiet: '<path d="M18 14.5A7 7 0 0 1 9.5 6a7 7 0 1 0 8.5 8.5z"/>',
+  balanced: '<path d="M12 4v16M5 8h14M5 8l-2.5 6a3 3 0 0 0 5 0zM19 8l-2.5 6a3 3 0 0 0 5 0zM8 20h8"/>',
+  performance: '<path d="M13 3 5 13.5h6L10 21l8-10.5h-6z"/>',
+  custom: '<path d="M5 6h9M18 6h1M5 12h3M12 12h7M5 18h11M20 18h-1"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
+};
+const icon = (k, cls = "i") => '<svg class="' + cls + '" viewBox="0 0 24 24">' + ICON[k] + '</svg>';
+const SWITCHES = [["wifi", "Wi-Fi"], ["bluetooth", "Bluetooth"], ["camera", "Camera"], ["microphone", "Microphone"]];
+const MODES = {
+  quiet: {api: "efficiency", name: "Quiet", hint: "Coolest and quietest. Best on battery.",
+          desc: "Windows favours low power over speed.", list: ["Fans stay calm and the laptop runs cooler", "Longest battery life", "Heavy apps and games run slower"]},
+  balanced: {api: "balanced", name: "Balanced", hint: "Windows balances speed and power, moment to moment.",
+             desc: "The everyday default.", list: ["Full speed when you need it", "Saves power when idle", "Fans react to what you're doing"]},
+  performance: {api: "performance", name: "Performance", hint: "Fastest. Runs hotter and louder.",
+                desc: "Windows favours speed over power.", list: ["Best for games and heavy work", "More heat and fan noise", "Shorter battery life"]},
+  custom: {name: "Custom", hint: "Your own processor limit is set.",
+           desc: "Balanced mode with your own processor power limit.", list: ["Set the limit in Custom tuning", "Lower limits run cooler and quieter", "Pick any preset to remove it"]},
+};
+const ORDER = ["quiet", "balanced", "performance", "custom"];
+let ctl = null, dragging = false;
+
+for (const bar of $$("[data-modes]")) {
+  bar.innerHTML = '<div class="thumb"></div>' + ORDER.map(m => '<button data-m="' + m + '">' + icon(m) + '<span>' + MODES[m].name + '</span></button>').join("");
+  bar.addEventListener("click", e => { const b = e.target.closest("button"); if (b) pickMode(b.dataset.m); });
+}
+async function pickMode(m) {
+  if (!ctl) return;
+  if (m === "custom") {
+    go("performance");
+    const card = $("custom-card");
+    card.classList.remove("flash"); void card.offsetWidth; card.classList.add("flash");
+    $("cpu-limit").focus();
+    return;
+  }
+  await change("power_mode", MODES[m].api);
+  if (ctl.cpu_limit.available && ctl.cpu_limit.percent < 100) await change("cpu_limit", 100);
+}
+function currentMode(c) {
+  if (c.cpu_limit.available && c.cpu_limit.percent < 100) return "custom";
+  return {efficiency: "quiet", balanced: "balanced", performance: "performance"}[c.power_mode.mode] || "custom";
+}
+
+const rows = {}, tiles = {};
+for (const [key, name] of SWITCHES) {
+  const r = el("button", "sw-row na");
+  r.innerHTML = '<span class="ico">' + icon(key) + '</span><span class="nm"><div>' + name + '</div><div>…</div></span><span class="knob"></span>';
+  r.onclick = () => change(key, !r.classList.contains("on"), [r, tiles[key]]);
+  $("sw-rows").append(r); rows[key] = r;
+  const t = el("button", "tile na");
+  t.innerHTML = '<div class="top">' + icon(key) + '<span class="knob"></span></div><div><div class="t">' + name + '</div><div class="s">…</div></div>';
+  t.onclick = () => change(key, !t.classList.contains("on"), [r, t]);
+  $("tiles").append(t); tiles[key] = t;
+}
+function range(input, out) {
+  const paint = () => { input.style.setProperty("--p", (input.value - input.min) / (input.max - input.min) * 100 + "%"); out.textContent = input.value + "%"; };
+  input.addEventListener("input", () => { dragging = true; paint(); });
+  return paint;
+}
+const paintCpu = range($("cpu-limit"), $("cpu-val")), paintBri = range($("brightness"), $("bri-val"));
+$("cpu-limit").addEventListener("change", e => { dragging = false; change("cpu_limit", +e.target.value); });
+$("brightness").addEventListener("change", e => { dragging = false; change("brightness", +e.target.value); });
+
+function showControls(c) {
+  ctl = c;
+  for (const [key] of SWITCHES) {
+    const s = c[key], privacy = key === "camera" || key === "microphone";
+    const text = !s.available ? "Not available" : s.on ? (privacy ? "Apps can use it" : "On") : (privacy ? "Blocked for apps" : "Off");
+    for (const node of [rows[key], tiles[key]]) {
+      node.classList.remove("wait", "on", "na");
+      if (!s.available) node.classList.add("na"); else if (s.on) node.classList.add("on");
+      node.disabled = !s.available; node.title = s.available ? "" : s.note || "";
+      node.setAttribute("aria-pressed", !!s.on);
+    }
+    rows[key].querySelector(".nm div:last-child").textContent = text;
+    tiles[key].querySelector(".s").textContent = text;
+  }
+  const mode = currentMode(c), at = ORDER.indexOf(mode), info = MODES[mode];
+  for (const bar of $$("[data-modes]")) {
+    bar.classList.toggle("na", !c.power_mode.available && !c.cpu_limit.available);
+    bar.querySelectorAll("button").forEach(b => {
+      b.classList.toggle("sel", b.dataset.m === mode);
+      b.disabled = b.dataset.m === "custom" ? !c.cpu_limit.available : !c.power_mode.available;
+    });
+    bar.querySelector(".thumb").style.transform = "translateX(" + at * 100 + "%)";
+  }
+  const hint = !c.power_mode.available ? (c.power_mode.note || "Power modes aren't available on this PC.") : info.hint;
+  $$("[data-mode-hint]").forEach(h => h.textContent = hint);
+  $("mode-badge").innerHTML = icon(mode);
+  $("mode-title").textContent = info.name + " mode";
+  $("mode-desc").textContent = info.desc;
+  $("mode-list").replaceChildren(...info.list.map(t => el("li", "", t)));
+  if (!dragging) {
+    const l = c.cpu_limit; $("cpu-limit").disabled = !l.available;
+    if (l.available) { $("cpu-limit").value = l.percent; paintCpu(); } else $("cpu-val").textContent = "n/a";
+    const b = c.brightness; $("brightness").disabled = !b.available;
+    if (b.available) { $("brightness").value = b.percent; paintBri(); } else $("bri-val").textContent = "n/a";
+    $("bri-hint").textContent = b.available ? "" : b.note || "Not available on this PC.";
+  }
+}
+async function loadControls() { try { showControls(await api("/api/controls")); } catch (e) {} }
+async function change(name, value, nodes) {
+  for (const n of nodes || []) { n.classList.add("wait"); n.classList.toggle("on", value); }
+  try { showControls(await api("/api/control", {name, value})); }
+  catch (e) { toast("Couldn't change that: " + e.message); loadControls(); }
+}
+
+// ---- slower health readings ----------------------------------------------------------
+function rowbar(name, detail, percent, cls) {
+  const r = el("div", "rowbar"), kv = el("div", "kv"), bar = el("div", "bar"), fill = el("i", cls || "");
+  kv.append(el("span", "", name), el("span", "", detail)); bar.append(fill); r.append(kv, bar);
+  requestAnimationFrame(() => requestAnimationFrame(() => fill.style.width = Math.min(Math.max(percent, 2), 100) + "%"));
+  return r;
+}
+function greet() {
+  const h = new Date().getHours();
+  $("greet").textContent = h < 5 ? "Up late?" : h < 12 ? "Good morning." : h < 18 ? "Good afternoon." : "Good evening.";
+}
+async function loadHealth() {
+  $("refresh").disabled = true;
+  try {
+    const d = await api("/api/health"), h = d.health;
+    if (!h.error) {
+      $("drives").replaceChildren(...h.disks.map(k => rowbar("Drive " + k.drive, k.free_gb + " GB free of " + k.total_gb + " GB", k.percent_used, level(k.percent_used, 80, 90))));
+      const top = Math.max(...h.top_by_ram.map(p => p.ram_mb), 1);
+      $("procs").replaceChildren(...h.top_by_ram.map(p => rowbar(p.name, gb(p.ram_mb), p.ram_mb / top * 100)));
+      const days = Math.floor(h.uptime_hours / 24);
+      $("pc-stats").replaceChildren(...stats([["Memory", h.ram_total_gb + " GB"], ["Memory in use", h.ram_used_percent + "%"],
+        ["On for", days ? days + " days" : Math.round(h.uptime_hours) + " hours"],
+        ["Battery", d.battery && d.battery.has_battery ? d.battery.percent + "%" + (d.battery.plugged_in ? ", charging" : "") : "None"]]));
+    }
+    const list = Array.isArray(d.recommendations) ? d.recommendations : [];
+    const sum = $("summary"); sum.replaceChildren(el("i", "d"));
+    sum.classList.toggle("warn", list.length > 0);
+    if (!list.length) {
+      sum.append(el("span", "", "Everything looks calm. Nothing needs your attention."));
+      const c = el("div", "calm"); c.append(el("i"), el("span", "", "All calm. Nothing needs your attention."));
+      $("recs").replaceChildren(c);
+    } else {
+      sum.append(el("span", "", list.length === 1 ? "One thing could use your attention." : list.length + " things could use your attention."));
+      const a = el("a", "", "See what"); a.onclick = () => go("health"); sum.append(a);
+      $("recs").replaceChildren(...list.map(r => {
+        const c = el("div", "rec"); c.append(el("p", "", r.problem), el("div", "do", r.recommendation));
+        if (r.fix_tool) {
+          const b = el("button", "btn sm", "Ask Baku to fix this");
+          b.onclick = () => ask("You found this problem: " + r.problem + " Please fix it: " + r.recommendation);
+          c.append(b);
+        }
+        return c;
+      }));
+    }
+  } catch (e) { $("recs").replaceChildren(el("div", "muted", "Could not read PC health.")); }
+  finally { $("refresh").disabled = false; }
+}
+$("refresh").onclick = loadHealth;
+
+// ---- Naga Node: this machine on peaqOS, the apps, and claims -------------------------
+// Baku's server passes these to Naga Node (naga-node/) and nothing else.
+const CLAIM = {salad: "Salad app, Rewards", ionet: "io.net worker dashboard", grass: "Grass dashboard", teneo: "Teneo dashboard", honeygain: "Honeygain dashboard"};
+let nn = null, trial = null, showingPhrase = false, nnBusy = false;
+const hrs = s => s < 3600 ? Math.round(s / 60) + " min" : (s / 3600).toFixed(1) + " h";
+const usd = v => v == null ? "" : (v < 0 ? "-$" : "$") + Math.abs(v).toFixed(2);
+const short = a => a ? a.slice(0, 6) + "…" + a.slice(-4) : "–";
+function stats(box, list) {
+  box.replaceChildren(...list.filter(Boolean).map(([k, v, full]) => {
+    const r = el("div", "stat"); r.append(el("span", "", k)); const b = el("b", "", v); if (full) b.title = full; r.append(b); return r;
+  }));
+}
+function showWords(words) { $("words").replaceChildren(...words.split(" ").map(w => el("li", "", w))); showingPhrase = true; }
+async function nnAct(fn, working) {
+  if (nnBusy) return; nnBusy = true; if (working) toast(working);
+  try { await fn(); if (working) $("toast").classList.remove("show"); } catch (e) { toast(e.message); }
+  finally { nnBusy = false; await loadNode(); }
+}
+function showNode() {
+  const s = nn;
+  const view = showingPhrase ? "nn-phrase" : !s.hasWallet ? "nn-setup" : !s.unlocked ? "nn-locked" : "nn-main";
+  for (const v of ["nn-setup", "nn-phrase", "nn-locked", "nn-main"]) $(v).classList.toggle("hidden", v !== view);
+  const on = s.switch === "on" && s.heartbeat.running;
+  $("p-mid").classList.toggle("on", s.activated);
+  $("p-mid-v").textContent = !s.hasWallet ? "peaqOS: no wallet" : !s.unlocked ? "peaqOS: locked" : s.activated ? (on ? "Naga Node on" : "Naga Node off") : "peaqOS: not activated";
+  $("node-orb").style.background = on ? "var(--brand)" : ""; $("node-title").textContent = on ? "On" : "Off";
+  $("node-note").textContent = !s.activated ? "Activate this machine first." : on ? (s.heartbeat.online ? "peaq sees this machine online. It connects no paid work yet." : "Sending the first heartbeat.") : "It sends nothing and takes no work while it is off.";
+  $("b-switch").classList.toggle("hidden", !(s.unlocked && s.activated));
+  $("b-switch").textContent = on ? "Turn Naga Node off" : "Turn Naga Node on";
+  stats($("nn-work"), [
+    ["Online today", hrs(s.work.todaySeconds)],
+    ["Online in total", s.work.days ? hrs(s.work.totalSeconds) + " over " + s.work.days + (s.work.days === 1 ? " day" : " days") : "0 min"],
+    ["Last heartbeat", s.heartbeat.lastAcceptedAt ? new Date(s.heartbeat.lastAcceptedAt).toLocaleTimeString() : "None yet"],
+    s.heartbeat.error && ["Heartbeat", s.heartbeat.error],
+  ]);
+  if (view !== "nn-main") return;
+  const m = s.machine;
+  $("nn-head").textContent = s.pendingActivation ? "Activation sent" : s.activated ? "Activated" : "Not activated";
+  $("nn-sub").textContent = s.pendingActivation ? "It is waiting to confirm on peaq. Do not send another." : s.activated ? "This machine has its peaqID and machine NFT." : "Activating gives this machine a peaqID and a machine NFT, and bonds PEAQ for one year. Quoting the bond sends nothing.";
+  $("b-quote").classList.toggle("hidden", s.activated || !!s.pendingActivation);
+  if (s.activated || s.pendingActivation) { $("b-activate").classList.add("hidden"); $("nn-quote").classList.add("hidden"); }
+  stats($("nn-facts"), [
+    m && ["Tier", m.tier],
+    m && ["Bond renews by", new Date(m.periodEnd * 1000).toLocaleDateString(undefined, {year: "numeric", month: "long", day: "numeric"})],
+    ["Machine ID", short(s.machineId), s.machineId],
+    ["peaq address", short(s.addresses.peaq), s.addresses.peaq],
+    ["Solana address, for rewards", short(s.addresses.solana), s.addresses.solana],
+    ["Network", s.network === "peaq-mainnet" ? "peaq mainnet" : "agung testnet"],
+    s.error && ["Last check", s.error],
+  ]);
+}
+function showTrial() {
+  const gpuOn = trial.apps.find(a => a.uses === "gpu" && a.running);
+  $("a-count").textContent = trial.apps.some(a => a.running) ? (trial.counting ? "· counting (" + trial.countedBy + ")" : "· not counting, keep Baku open") : "· nothing running";
+  $("a-grid").replaceChildren(...trial.apps.map(a => {
+    const blocked = !a.running && a.uses === "gpu" && gpuOn;
+    const t = el("div", "tile app" + (a.running ? " on" : ""));
+    const top = el("div", "top"); top.append(el("span", "t", a.name), el("span", "s", a.uses === "gpu" ? "GPU" : "Bandwidth"));
+    const b = el("button", "btn sm" + (a.running ? "" : " go"), (a.running ? "Stop " : "Start ") + a.name);
+    b.disabled = !!blocked; b.onclick = () => nnAct(() => api("/api/node/trial/" + (a.running ? "stop" : "start"), {network: a.id}));
+    t.append(top, el("span", "s", a.running ? "Running since " + new Date(a.since).toLocaleString() : blocked ? "Stop " + gpuOn.name + " first" : "Stopped"),
+      el("span", "s", a.launches ? "Baku starts and stops its app." : "Open and close its app yourself."), b);
+    return t;
+  }));
+  let earned = 0, power = 0;
+  $("t-report").replaceChildren(...trial.report.map(r => {
+    earned += r.earnedUsd; power += r.powerCostUsd;
+    const tr = el("tr"); const app = trial.apps.find(a => a.name === r.network);
+    for (const [v, num] of [[r.network], [r.hours, 1], [r.avgGpuWatts ?? "", 1], [usd(r.earnedUsd), 1], [r.uses === "gpu" ? usd(r.powerCostUsd) : "", 1], [usd(r.netUsd), 1], [CLAIM[app && app.id] || ""]])
+      tr.append(el("td", num ? "num" : "", String(v)));
+    return tr;
+  }));
+  $("rw-earned").textContent = usd(earned); $("rw-power").textContent = usd(power); $("rw-net").textContent = usd(earned - power);
+  if (!$("e-net").options.length) {
+    for (const a of trial.apps) { const o = el("option", "", a.name); o.value = a.id; $("e-net").append(o); }
+    $("e-day").value = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  }
+  const sol = nn && nn.addresses && nn.addresses.solana;
+  $("m-rewards").textContent = "Naga pays Machine Rewards in USDC for the work a machine does. They are not paid yet, so there is nothing to claim here today." + (sol ? " When they start, they go to this machine's Solana address, " + sol + "." : "");
+}
+async function loadNode() {
+  try {
+    [nn, trial] = await Promise.all([api("/api/node"), api("/api/node/trial?kwh=" + encodeURIComponent($("kwh").value || "0"))]);
+    $("nn-down").classList.add("hidden"); $("nn-body").classList.remove("hidden");
+    showNode(); showTrial();
+  } catch (e) {
+    $("nn-down-v").textContent = e.message; $("nn-down").classList.remove("hidden"); $("nn-body").classList.add("hidden");
+    $("p-mid-v").textContent = "Naga Node: not running";
+  }
+}
+$("b-restore").onclick = () => { const r = $("restore").classList.toggle("hidden"); $("b-setup").textContent = r ? "Create the wallet" : "Restore the wallet"; $("b-restore").textContent = r ? "Restore a wallet" : "Create a new wallet"; };
+$("f-setup").onsubmit = e => { e.preventDefault(); nnAct(async () => {
+  if ($("p1").value !== $("p2").value) throw new Error("The two passphrases do not match.");
+  const restoring = !$("restore").classList.contains("hidden");
+  const r = await api("/api/node/setup", {passphrase: $("p1").value, restore: restoring, mnemonic: restoring ? $("mn").value : undefined});
+  $("p1").value = $("p2").value = $("mn").value = "";
+  if (!restoring) showWords(r.mnemonic);
+}); };
+$("wrote").onchange = () => { $("b-wrote").disabled = !$("wrote").checked; };
+$("b-wrote").onclick = () => { $("words").replaceChildren(); showingPhrase = false; $("wrote").checked = false; $("b-wrote").disabled = true; loadNode(); };
+$("f-unlock").onsubmit = e => { e.preventDefault(); nnAct(async () => { await api("/api/node/unlock", {passphrase: $("pu").value}); $("pu").value = ""; }, "Unlocking and reading peaq."); };
+$("b-lock").onclick = () => nnAct(() => api("/api/node/lock", {}));
+$("b-refresh").onclick = () => nnAct(() => api(nn && nn.pendingActivation ? "/api/node/clear-pending" : "/api/node/refresh", {}), "Reading peaq.");
+$("b-switch").onclick = () => nnAct(() => api(nn.switch === "on" && nn.heartbeat.running ? "/api/node/off" : "/api/node/on", {}), "Talking to peaq.");
+$("b-phrase").onclick = () => { const p = prompt("Passphrase"); if (p) nnAct(async () => showWords((await api("/api/node/phrase", {passphrase: p})).mnemonic)); };
+$("b-quote").onclick = () => nnAct(async () => {
+  const q = await api("/api/node/preview", {});
+  const box = $("nn-quote"); box.classList.remove("hidden");
+  stats(box, [["Bond for one year, " + q.tier + " tier", q.bond + " PEAQ"], ["Gas margin", "0.15 PEAQ"], ["In this machine's wallet", q.balance + " PEAQ"],
+    q.ready ? ["Ready", "The wallet covers the bond and gas"] : ["Still needed", q.shortfall + " PEAQ, to send on peaq to " + short(nn.addresses.peaq), nn.addresses.peaq]]);
+  $("b-activate").classList.toggle("hidden", !q.ready);
+}, "Asking peaq for the bond.");
+$("b-activate").onclick = () => { if (confirm("Bond the PEAQ and activate this machine? The bond cannot be withdrawn.")) nnAct(() => api("/api/node/activate", {confirm: true}), "Sending the activation. This can take a minute. Keep Baku open."); };
+$("kwh").onchange = () => { try { localStorage.setItem("baku-kwh", $("kwh").value); } catch (e) {} loadNode(); };
+try { const k = localStorage.getItem("baku-kwh"); if (k) $("kwh").value = k; } catch (e) {}
+$("f-earn").onsubmit = e => { e.preventDefault(); nnAct(async () => {
+  await api("/api/node/trial/earn", {network: $("e-net").value, day: $("e-day").value, amount: Number($("e-amt").value), unit: $("e-unit").value, usd: Number($("e-usd").value)});
+  $("e-amt").value = $("e-usd").value = "";
+}); };
+
+// ---- chat -------------------------------------------------------------------------------
+let seen = 0, busy = false, pendingId = null, polling = false, ready = false;
+const TOOL_NOTES = {
+  system_health: "checking this PC's health", health_recommendations: "looking for problems",
+  scan_folder: "looking at that folder", plan_organize: "drafting a tidy-up plan",
+  apply_organize_plan: "moving files", undo_last_organize: "putting files back",
+  find_large_files: "looking for large files", temp_files_size: "measuring temporary files",
+  clean_temp_files: "clearing temporary files", end_process: "closing a program",
+  battery_status: "checking the battery", network_usage: "measuring network speed",
+  gpu_status: "checking the graphics card", list_startup_programs: "listing startup programs",
+  defender_status: "checking Microsoft Defender", defender_threats: "checking for threats",
+  start_defender_quick_scan: "running a virus scan", add_reminder: "saving a reminder",
+  list_reminders: "checking reminders", complete_reminder: "ticking off a reminder",
+  add_transaction: "recording that", monthly_summary: "adding up the month",
+  device_controls: "reading the switches", set_switch: "flipping a switch", set_brightness: "adjusting the screen",
+  set_power_mode: "changing the power mode", set_cpu_power_limit: "adjusting the processor limit",
+};
+const CONTROL_TOOLS = ["set_switch", "set_brightness", "set_power_mode", "set_cpu_power_limit"];
+
+function mood() {
+  document.body.classList.toggle("thinking", busy && !pendingId);
+  document.body.classList.toggle("asking", !!pendingId);
+  document.body.classList.toggle("ready", ready);
+  $("nav-dot").classList.toggle("hidden", !pendingId);
+  $("mood").textContent = pendingId ? "Waiting for your OK" : busy ? "Thinking…" : ready ? "Ready · on this PC only" : "Not ready yet";
+  $("send").disabled = busy || !ready;
+  $$("#chips button").forEach(c => c.disabled = busy || !ready);
+}
+function show(m) {
+  $("hello")?.remove();
+  const log = $("log");
+  if (m.role === "tool") {
+    log.append(el("div", "tnote", "Baku is " + (TOOL_NOTES[m.text] || m.text)));
+    if (CONTROL_TOOLS.includes(m.text)) setTimeout(loadControls, 1500);
+  } else log.append(el("div", "msg " + m.role, m.text));
+  log.scrollTop = log.scrollHeight;
+}
+async function poll() {
+  if (polling) return;
+  polling = true;
+  try {
+    do {
+      const s = await api("/api/state?since=" + seen);
+      s.messages.forEach(show); seen = s.total; busy = s.busy;
+      const p = s.pending;
+      if (p && p.id !== pendingId) {
+        pendingId = p.id; $("confirm-what").textContent = p.summary;
+        $("confirm").style.display = "block"; $("allow").disabled = $("deny").disabled = false;
+        openChat(false);
+      } else if (!p && pendingId) { pendingId = null; $("confirm").style.display = "none"; loadControls(); }
+      mood();
+      if (s.busy) await new Promise(r => setTimeout(r, 400));
+    } while (busy);
+  } catch (e) {} finally { polling = false; }
+}
+async function send(text) {
+  text = text.trim();
+  if (!text || busy) return;
+  if (!ready) { openChat(); return toast("Baku isn't ready yet. The setup steps are in the chat panel."); }
+  $("text").value = ""; busy = true; mood();
+  try { await api("/api/chat", {text}); } catch (e) { toast(e.message); }
+  poll();
+}
+function ask(text) { openChat(false); send(text); }
+async function decide(allow) {
+  $("allow").disabled = $("deny").disabled = true;
+  try { await api("/api/confirm", {id: pendingId, allow}); } catch (e) {}
+}
+$("form").addEventListener("submit", e => { e.preventDefault(); send($("text").value); });
+$("text").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send($("text").value); } });
+$("hero-form").addEventListener("submit", e => { e.preventDefault(); const t = $("hero-text").value; if (t.trim()) { $("hero-text").value = ""; ask(t); } });
+$("chips").addEventListener("click", e => { if (e.target.tagName === "BUTTON") send(e.target.textContent); });
+$$("[data-ask]").forEach(b => b.onclick = () => ask(b.dataset.ask));
+$("allow").onclick = () => decide(true);
+$("deny").onclick = () => decide(false);
+$("reset").onclick = async () => { try { await api("/api/reset", {}); seen = 0; $("log").replaceChildren(); } catch (e) {} };
+
+async function loadStatus() {
+  let s;
+  try { s = await api("/api/status"); } catch (e) { return setTimeout(loadStatus, 5000); }
+  ready = s.ollama_running && s.model_installed;
+  $("device").textContent = s.device || "This PC";
+  $("where").textContent = "Baku Control Center · " + (s.tier === "gpu" ? "Graphics tier" : "Processor tier") + " · v" + s.version;
+  $("p-model").classList.toggle("ok", ready);
+  $("p-model-v").textContent = ready ? "Baku ready · " + s.model : !s.ollama_running ? "Ollama not running" : "Model not installed";
+  const b = $("banner");
+  b.style.display = ready ? "none" : "block"; b.replaceChildren();
+  if (!s.ollama_running) b.append("I need Ollama to think. Install it from ollama.com and start it; I'll notice. The rest of the Control Center works without it.");
+  else if (!s.model_installed) { b.append("One more step. In a terminal, run "); b.append(el("code", "", "ollama pull " + s.model)); b.append(" and I'll notice when it finishes."); }
+  mood();
+  if (!ready) setTimeout(loadStatus, 5000);
+}
+
+go(location.hash.slice(1) || "home"); greet();
+loadStatus(); loadControls(); loadLive(); loadHealth(); loadNode(); poll();
+setInterval(loadLive, 2000);
+setInterval(loadControls, 20000);
+setInterval(loadHealth, 60000);
+setInterval(greet, 600000);
+setInterval(() => { if (!document.hidden && !nnBusy && !showingPhrase) loadNode(); }, 15000);
+</script>
+</body>
+</html>

@@ -1,0 +1,36 @@
+{
+  "name": "naga-node",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Naga Node: the on-device agent that puts a Naga laptop on peaqOS",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "naga-node": "bin/naga-node.js"
+  },
+  "scripts": {
+    "start": "node bin/naga-node.js run",
+    "operator": "node operator/server.js",
+    "test": "node --test tests/*.test.js",
+    "bundle": "esbuild bin/naga-node.js --bundle --platform=node --target=node22 --format=esm --outfile=dist/naga-node.mjs --external:@aws-sdk/* --log-level=warning \"--banner:js=import{createRequire as __cr}from'node:module';const require=__cr(import.meta.url);\""
+  },
+  "dependencies": {
+    "@peaqos/peaq-os-sdk": "0.15.0",
+    "@scure/bip39": "^1.6.0",
+    "viem": "^2.54.2"
+  },
+  "main": "src/agent.js",
+  "exports": {
+    ".": "./src/agent.js",
+    "./trial": "./src/trial.js",
+    "./server": "./src/server.js"
+  },
+  "overrides": {
+    "ws": "8.23.1"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.10"
+  }
+}
